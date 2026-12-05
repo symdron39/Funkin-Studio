@@ -15,7 +15,15 @@ export class HomeState extends State {
   static template = `
     <div id="studioHome" role="dialog" aria-modal="true">
       <div class="welcome-inner">
-        <h1>Funkin' Modding Hub</h1>
+        <div class="homeTitleRow">
+          <h1>Funkin' Modding Hub</h1>
+          <div class="homeLang">
+            <button id="homeLangBtn" type="button" aria-label="Language" aria-haspopup="true">🌐 JA</button>
+            <div id="homeLangMenu" hidden>
+              <button type="button" data-lang="ja">日本語</button><button type="button" data-lang="en">English</button>
+            </div>
+          </div>
+        </div>
         <p class="tiny">今日は、何をしよう。</p>
         <div class="render-choices">
           <button id="homeAnimate" class="render-choice">
@@ -48,6 +56,25 @@ export class HomeState extends State {
     </div>`;
 
   create() {
+    // 言語切り替え（ホームでは共通の HUD が隠れているので、ここにも置く。切り替えは app.i18n に任せる）
+    const langBtn = this.root.querySelector("#homeLangBtn"),
+      langMenu = this.root.querySelector("#homeLangMenu");
+    const showLang = (lang) => (langBtn.textContent = "🌐 " + (lang === "en" ? "EN" : "JA"));
+    showLang(this.app.i18n.lang);
+    langBtn.onclick = (e) => {
+      e.stopPropagation();
+      langMenu.hidden = !langMenu.hidden;
+    };
+    langMenu.querySelectorAll("button").forEach((b) => (b.onclick = () => this.app.i18n.setLanguage(b.dataset.lang)));
+    this.addDisposer(
+      this.app.events.on("language-changed", (lang) => {
+        showLang(lang);
+        langMenu.hidden = true;
+      }),
+    );
+    this.listen(document, "pointerdown", (e) => {
+      if (!langMenu.hidden && !e.target.closest(".homeLang")) langMenu.hidden = true;
+    });
     this.goOnClick("#homeAnimate", "renderMenu");
     this.goOnClick("#homeFunkin", "funkinMenu");
     this.goOnClick("#homeOther", "otherMenu");

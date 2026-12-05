@@ -399,3 +399,25 @@ python funkin-studio/build.py      # → funkin-studio/dist/Funkin_Studio.html
 - 修正: `AnimateAtlas.timelineBounds()`（atlas.js）を追加。`StageCharacter.build` は Animate の refW/refH をそれにし、`AnimateFrame.draw(..., "tl")` でタイムライン枠の左上を基準枠の左上に置く（Stage Editor / プレイテスト / Character Editor で共通）。反転は `matrix.scale(-1,1); translate(bounds.width, 0)` と同じく、そのアトラスの枠の幅の中で行う。
 - 確認: Darnell の idle（Animate）と hey（Sparrow, offsets [-53,-68]）が重なるようになった（従来は約 +180px / +250px ずれ）。
 - 影響: Animate キャラの絶対位置とカメラ焦点が V-Slice 準拠に変わる（先頭フレームとタイムライン全体の枠が違うほど変化が大きい）。Character Editor は未実機確認。`applyStageMatrix: true`（sourceSize に matrix.a を掛ける）は未対応。
+
+## v3.30.8 — Animate Atlas を flixel-animate 準拠の描画に（atlas.js）
+- 走査は `{sp, m, c, b}`（スプライト・行列・色効果・ブレンド）の列と、マスクつきグループ `{group, items, clip}` を返す。
+- レイヤー種別: Clipper（マスク。描かない）/ Folder（飛ばす）/ `Clipped_by` のレイヤーはマスクで切り抜いて1枚に焼く（destination-in）。
+- 色効果（Tint / Alpha / Brightness / Advanced）は親子で concat（own を先、parent を後）。RGB が変わるスプライトは着色画像をキャッシュして描く。
+- ブレンド: Blend.resolve と同じく自分が normal なら親を引き継ぐ。canvas に無い subtract / invert 等は近い合成で代用。
+- ループ: `childFrame()`（LF / doWrap / PO / SF）。MovieClip / Button は swfMode が off（既定）のとき常に 0 フレーム目。
+- 未対応（フェーズ2）: フィルター（Blur / Glow / DropShadow / Bevel / AdjustColor）。
+
+## v3.30.9 — useRenderTexture 相当（atlas.js）
+- V-Slice の `atlasSettings.useRenderTexture` は、スプライト全体を 1 枚のテクスチャに描いてからアルファ・シェーダーをかける設定。
+- `AnimateFrame.draw`: ctx.globalAlpha < 1（または `atlas.useRenderTexture`）のとき、フレームを 1 枚に描いてから 1 回だけアルファ合成（パーツごとに薄くすると重なりが濃く出る問題を解消）。
+- `drawOps`: 呼び出し側のアルファを壊さず掛け合わせる（旧: 終了時に 1 に戻していた）。
+- シェーダー（AdjustColor / DropShadow 等）は従来どおりキャラ全体の合成結果に適用される。
+
+## v3.30.10 — モバイル Hotfix（メニュー・Character Editor・英語）
+- **メニュー（ui/FnfShell.js）**: ≤700px ではメニューバーが `overflow-x:auto` のため、`position:absolute` のドロップダウンが overflow に切られて見えなかった（= Window メニューからウィンドウを開けず、「PC 版サイト」にすると直る）。`placeDrop()` で狭い画面のときだけ `position:fixed`（ボタンの下・画面内にクランプ・最大高さ付き）にした。
+- **Character Editor（states/character/editor.js）**: 再現はできなかったため、原因になりうる箇所を防御した。①`refresh()` が、入力中（フォーカスのある）の欄を上書きしない（アトラスの自動登録が後から終わって打ちかけの値を消すのを防ぐ）。②編集済みのときに「読み込み直し」を押すと確認を出す。③同じキャラの再読み込みでは登録済みアトラスを消さない。
+- **英語（services/i18n.js）**: 最大の原因は `app.i18n.start()` がどこからも呼ばれていなかったこと（MutationObserver・保存した言語の復元が動かず、切り替え時の画面しか翻訳されなかった）。`main.js` で復活。あわせて、①辞書の照合は空白を 1 つにそろえて行う（HTML の改行で外れていた）②`English（日本語）` / `English / 日本語` は英語の部分だけにする③`i18nMore.js`（534 件）と `i18nPhrases.js`（say() などの実行時メッセージを部分ごとに置換）を追加。英語表示の全画面で、日本語のまま残る文字列は 0 件（Playwright で確認）。
+
+## v3.30.11 — ホームの言語切り替えボタン
+- ホームでは共通 HUD（言語ボタンを持つ）が隠れているため、`HomeState` のタイトル行（`.homeTitleRow`）に言語ボタンを追加。タイトル文字の右端から 12px（flex gap）。選択は `app.i18n.setLanguage()` に任せ、`language-changed` でラベル（JA / EN）を更新する。スマホ幅ではタイトルが 1 行を占めるため、ボタンは折り返してタイトルの下に出る。

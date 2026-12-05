@@ -124,7 +124,29 @@ export class FnfShell {
       m.drop.hidden = m !== menu;
       m.btn.classList.toggle("on", m === menu);
     }
-    if (menu) this.syncChecks();
+    if (menu) {
+      this.syncChecks();
+      this.placeDrop(menu);
+    }
+  }
+  /**
+   * 狭い画面（スマホ）: メニューバーは横スクロールで、overflow に切られるとドロップダウンが見えなくなる。
+   * position: fixed にして、ボタンの下・画面内に収まる位置へ置く（PC 幅では従来の absolute のまま）
+   */
+  placeDrop(menu) {
+    const d = menu.drop;
+    if (innerWidth > 700) {
+      d.style.cssText = "";
+      return;
+    }
+    const r = menu.btn.getBoundingClientRect();
+    const w = Math.min(d.offsetWidth || 240, innerWidth - 8);
+    d.style.position = "fixed";
+    d.style.top = r.bottom + "px";
+    d.style.left = Math.max(4, Math.min(r.left, innerWidth - w - 4)) + "px";
+    d.style.maxWidth = innerWidth - 8 + "px";
+    d.style.maxHeight = Math.max(120, innerHeight - r.bottom - 8) + "px";
+    d.style.overflowY = "auto";
   }
   /** ✓ の表示を、パネルの開閉・各項目の check() に合わせる */
   syncChecks() {

@@ -154,6 +154,219 @@ function legacyDuration(timeline) {
   return Math.max(1, ...(timeline?.LAYERS || []).flatMap((l) => (l.Frames || []).map((f) => (Number(f.index) || 0) + Math.max(1, Number(f.duration) || 1))));
 }
 
+
+// ---- flixel-animate と同じ規則（色効果・ブレンド・シンボルのループ・レイヤー種別） ----
+const COLOR_ID = { r: 1, g: 1, b: 1, a: 1, ro: 0, go: 0, bo: 0, ao: 0 };
+/** 色効果 JSON（モダン C / レガシー color）→ { r, g, b, a, ro, go, bo, ao }（乗算 + 加算。SymbolInstance のコンストラクタの setColorTransform と同じ） */
+function parseColor(c) {
+  if (!c) return null;
+  const mode = String(c.M ?? c.mode ?? "").toLowerCase();
+  const n = (...ks) => {
+    for (const k of ks) if (c[k] !== undefined && c[k] !== null) return Number(c[k]);
+    return undefined;
+  };
+  const t = { ...COLOR_ID };
+  if (mode === "ad" || mode === "advanced") {
+    t.r = n("RM", "RedMultiplier") ?? 1;
+    t.g = n("GM", "greenMultiplier") ?? 1;
+    t.b = n("BM", "blueMultiplier") ?? 1;
+    t.a = n("AM", "alphaMultiplier") ?? 1;
+    t.ro = n("RO", "redOffset") ?? 0;
+    t.go = n("GO", "greenOffset") ?? 0;
+    t.bo = n("BO", "blueOffset") ?? 0;
+    t.ao = n("AO", "AlphaOffset") ?? 0;
+  } else if (mode === "ca" || mode === "alpha") t.a = n("AM", "alphaMultiplier") ?? 1;
+  else if (mode === "cbrt" || mode === "brightness") {
+    const br = n("BRT", "brightness") ?? 0;
+    t.r = t.g = t.b = 1 - Math.abs(br);
+    if (br > 0) t.ro = t.go = t.bo = br * 255; // 正は加算、負は乗算で暗くするだけ
+  } else if (mode === "t" || mode === "tint") {
+    const tm = n("TM", "tintMultiplier") ?? 1,
+      hex = String(c.TC ?? c.tintColor ?? "#000000").replace("#", "");
+    const v = parseInt(hex.length === 3 ? hex.replace(/./g, "$&$&") : hex, 16) || 0;
+    t.r = t.g = t.b = 1 - tm;
+    t.ro = ((v >> 16) & 255) * tm;
+    t.go = ((v >> 8) & 255) * tm;
+    t.bo = (v & 255) * tm;
+  } else return null;
+  return t;
+}
+/** own を先に、parent（上の階層）をあとに掛ける（OpenFL ColorTransform.concat と同じ）。どちらかが null なら他方 */
+function concatColor(own, parent) {
+  if (!own) return parent;
+  if (!parent) return own;
+  return {
+    r: own.r * parent.r,
+    g: own.g * parent.g,
+    b: own.b * parent.b,
+    a: own.a * parent.a,
+    ro: own.ro * parent.r + parent.ro,
+    go: own.go * parent.g + parent.go,
+    bo: own.bo * parent.b + parent.bo,
+    ao: own.ao * parent.a + parent.ao,
+  };
+}
+const BLEND_INT = ["add", "alpha", "darken", "difference", "erase", "hardlight", "invert", "layer", "lighten", "multiply", "normal", "overlay", "screen", "shader", "subtract"];
+/** ブレンド（数値 = Blend.fromInt の順 / 文字列）→ 小文字の名前。null / normal は null（= 親のものを引き継ぐ。Blend.resolve） */
+function parseBlend(b) {
+  if (b === undefined || b === null || b === "") return null;
+  const name = typeof b === "number" ? BLEND_INT[b] : String(b).toLowerCase().replace(/[\s_-]/g, "");
+  return !name || name === "normal" ? null : name;
+}
+/** canvas の globalCompositeOperation への対応（canvas に無い subtract / invert / alpha / erase は近い動きで代用） */
+const CANVAS_BLEND = { add: "lighter", multiply: "multiply", screen: "screen", darken: "darken", lighten: "lighten", difference: "difference", hardlight: "hard-light", overlay: "overlay", subtract: "difference", invert: "difference", alpha: "destination-in", erase: "destination-out", layer: "source-over", shader: "source-over" };
+const wrapIdx = (v, lo, hi) => {
+  const range = hi - lo + 1;
+  if (v < lo) v += range * Math.ceil((lo - v) / range);
+  return lo + ((v - lo) % range);
+};
+/**
+ * シンボルインスタンスが表示する子タイムラインのフレーム番号（SymbolInstance.getFrameIndex と同じ）。
+ * 戻り値 -1 は「描かない」。MovieClip / Button は swfMode が off（既定）のとき常に 0 フレーム目（Animate の表示と同じ）。
+ */
+function childFrame({ first, last, mode, type }, elapsed, len, swfMode = false) {
+  if (!swfMode && (type === "mc" || type === "b")) return 0;
+  const lastIndex = len - 1;
+  const hasLast = last > -1,
+    doWrap = hasLast && last < first;
+  const end = hasLast && !doWrap ? Math.min(last, lastIndex) : lastIndex;
+  const length = Math.max(1, end - first + 1),
+    total = doWrap ? length + last + 1 : length;
+  let fi = first + elapsed;
+  if (mode === "sf") return first;
+  if (mode === "po") fi = Math.min(fi - first, total - 1);
+  else if (doWrap) fi = (((fi - first) % total) + total) % total;
+  else return hasLast ? wrapIdx(fi, first, end) : wrapIdx(fi, 0, lastIndex);
+  if (fi < length) return first + fi;
+  return doWrap ? fi - length : -1;
+}
+const loopMode = (v) => {
+  const m = String(v ?? "LP").toLowerCase();
+  return m === "po" || m === "playonce" ? "po" : m === "sf" || m === "singleframe" ? "sf" : "lp";
+};
+const symType = (v) => {
+  const m = String(v ?? "").toLowerCase().replace(/[\s_-]/g, "");
+  return m === "mc" || m === "movieclip" ? "mc" : m === "b" || m === "button" ? "b" : "g";
+};
+const layerKind = (l, legacy) => {
+  const t = String(legacy ? l.Layer_type : l.LT ?? l.Layer_type ?? "").toLowerCase();
+  return t === "clp" || t === "clipper" ? "clipper" : t === "fld" || t === "folder" ? "folder" : "normal";
+};
+const layerName = (l) => l.LN ?? l.Layer_name;
+const layerClippedBy = (l) => l.Clpb ?? l.Clipped_by;
+/** 色を掛けた（または足した）スプライト画像を作る。同じ色は使い回す（上限つき） */
+const tintCache = new Map();
+function tintedImage(sp, c) {
+  const q = (v) => Math.round(v * 100) / 100;
+  const key = `${sp.image.src || sp.image.width}|${sp.x},${sp.y},${sp.w},${sp.h}|${q(c.r)},${q(c.g)},${q(c.b)},${Math.round(c.ro)},${Math.round(c.go)},${Math.round(c.bo)}`;
+  let cv = tintCache.get(key);
+  if (cv) return cv;
+  const k = sp.image.k || 1,
+    w = Math.max(1, Math.round(sp.w * k)),
+    h = Math.max(1, Math.round(sp.h * k));
+  cv = document.createElement("canvas");
+  cv.width = w;
+  cv.height = h;
+  const g = cv.getContext("2d", { willReadFrequently: true });
+  g.drawImage(sp.image, sp.x * k, sp.y * k, sp.w * k, sp.h * k, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h),
+    px = d.data;
+  for (let i = 0; i < px.length; i += 4) {
+    const a = px[i + 3];
+    if (!a) continue;
+    px[i] = Math.max(0, Math.min(255, px[i] * c.r + c.ro));
+    px[i + 1] = Math.max(0, Math.min(255, px[i + 1] * c.g + c.go));
+    px[i + 2] = Math.max(0, Math.min(255, px[i + 2] * c.b + c.bo));
+  }
+  g.putImageData(d, 0, 0);
+  if (tintCache.size > 300) tintCache.delete(tintCache.keys().next().value);
+  tintCache.set(key, cv);
+  return cv;
+}
+const hasRGB = (c) => c.r !== 1 || c.g !== 1 || c.b !== 1 || c.ro !== 0 || c.go !== 0 || c.bo !== 0;
+
+function opsBox(ops) {
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity;
+  const add = (sp, m) => {
+    for (const [px, py] of [[0, 0], [sp.w, 0], [0, sp.h], [sp.w, sp.h]]) {
+      const x = m[0] * px + m[2] * py + m[4],
+        y = m[1] * px + m[3] * py + m[5];
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
+    }
+  };
+  for (const op of ops) {
+    if (op.group) {
+      const a = opsBox(op.items),
+        c = opsBox(op.clip);
+      const r = a && c ? { x0: Math.max(a.x0, c.x0), y0: Math.max(a.y0, c.y0), x1: Math.min(a.x1, c.x1), y1: Math.min(a.y1, c.y1) } : a;
+      if (r && r.x1 > r.x0 && r.y1 > r.y0) (add({ w: r.x1 - r.x0, h: r.y1 - r.y0 }, [1, 0, 0, 1, r.x0, r.y0]));
+    } else add(op.sp, op.m);
+  }
+  return Number.isFinite(x0) ? { x0, y0, x1, y1 } : null;
+}
+/** マスクつきグループを 1 枚の絵に焼く（flixel-animate の Frame._bakeFrame / FilterRenderer.maskFrame と同じ考え方）。ドキュメント座標、小さければ 2 倍で焼く */
+function bakeGroup(op) {
+  if (op.baked !== undefined) return op.baked;
+  const r = opsBox(op.items),
+    c = opsBox(op.clip);
+  if (!r || !c) return (op.baked = null);
+  const x0 = Math.max(r.x0, c.x0),
+    y0 = Math.max(r.y0, c.y0),
+    x1 = Math.min(r.x1, c.x1),
+    y1 = Math.min(r.y1, c.y1);
+  if (x1 <= x0 || y1 <= y0) return (op.baked = null);
+  const sc = Math.min(2, 2048 / Math.max(x1 - x0, y1 - y0));
+  const cv = document.createElement("canvas");
+  cv.width = Math.max(1, Math.ceil((x1 - x0) * sc));
+  cv.height = Math.max(1, Math.ceil((y1 - y0) * sc));
+  const g = cv.getContext("2d");
+  const base = [sc, 0, 0, sc, -x0 * sc, -y0 * sc];
+  drawOps(g, op.items, base);
+  g.globalCompositeOperation = "destination-in"; // マスク（clipper）の不透明な部分だけ残す
+  drawOps(g, op.clip, base, true);
+  g.globalCompositeOperation = "source-over";
+  return (op.baked = { cv, x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+}
+/** ops を base 行列のもとで描く。silhouette = 色・ブレンドを無視して形（アルファ）だけ描く（マスク用） */
+function drawOps(ctx, ops, base, silhouette = false) {
+  const outerA = ctx.globalAlpha; // 呼び出し側のアルファ（スプライト全体の alpha）を壊さず掛け合わせる
+  let curBlend = "source-over",
+    curAlpha = outerA;
+  const keepOp = ctx.globalCompositeOperation;
+  for (const op of ops) {
+    if (op.group) {
+      const bk = bakeGroup(op);
+      if (!bk) continue;
+      const M = mul(base, [1, 0, 0, 1, bk.x, bk.y]);
+      ctx.setTransform(M[0], M[1], M[2], M[3], M[4], M[5]);
+      ctx.globalAlpha = outerA;
+      ctx.drawImage(bk.cv, 0, 0, bk.w, bk.h);
+      continue;
+    }
+    const { sp, m, c, b } = op;
+    if (!silhouette && c && c.a + c.ao / 255 <= 0) continue; // 完全に透明なら描かない（SymbolInstance.draw）
+    const M = mul(base, m);
+    ctx.setTransform(M[0], M[1], M[2], M[3], M[4], M[5]);
+    if (!silhouette) {
+      const bl = b ? CANVAS_BLEND[b] ?? "source-over" : keepOp;
+      if (bl !== curBlend) ctx.globalCompositeOperation = curBlend = bl;
+      const al = (c ? Math.max(0, Math.min(1, c.a + c.ao / 255)) : 1) * outerA;
+      if (al !== curAlpha) ctx.globalAlpha = curAlpha = al;
+    }
+    const k = sp.image.k || 1;
+    if (!silhouette && c && hasRGB(c)) ctx.drawImage(tintedImage(sp, c), 0, 0, sp.w, sp.h);
+    else ctx.drawImage(sp.image, sp.x * k, sp.y * k, sp.w * k, sp.h * k, 0, 0, sp.w, sp.h);
+  }
+  ctx.globalAlpha = outerA;
+  ctx.globalCompositeOperation = keepOp;
+}
+
 class AnimateFrame {
   /** spec: モダン { symbol: "__MAIN__" | シンボル名, atlasFrame } / レガシー { legacyName, atlasFrame } */
   constructor(atlas, spec) {
@@ -167,29 +380,16 @@ class AnimateFrame {
   get list() {
     if (!this._list) {
       const out = [];
-      this.atlas.traverse(this.spec, (sp, m) => out.push({ sp, m }));
+      this.atlas.traverse(this.spec, (op) => out.push(op));
       this._list = out;
     }
     return this._list;
   }
-  /** 枠（描画した全スプライトを囲む四角）。初回だけ計算してキャッシュする */
+  /** 枠（描いた全スプライトを囲む四角。マスクつきのグループは、マスクとの重なりだけ）。初回だけ計算してキャッシュする */
   get box() {
     if (!this._box) {
-      let x0 = Infinity,
-        y0 = Infinity,
-        x1 = -Infinity,
-        y1 = -Infinity;
-      for (const { sp, m } of this.list) {
-        for (const [px, py] of [[0, 0], [sp.w, 0], [0, sp.h], [sp.w, sp.h]]) {
-          const x = m[0] * px + m[2] * py + m[4],
-            y = m[1] * px + m[3] * py + m[5];
-          x0 = Math.min(x0, x);
-          y0 = Math.min(y0, y);
-          x1 = Math.max(x1, x);
-          y1 = Math.max(y1, y);
-        }
-      }
-      this._box = Number.isFinite(x0) ? { x: x0, y: y0, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0) } : { x: 0, y: 0, w: 1, h: 1 };
+      const r = opsBox(this.list);
+      this._box = r ? { x: r.x0, y: r.y0, w: Math.max(1, r.x1 - r.x0), h: Math.max(1, r.y1 - r.y0) } : { x: 0, y: 0, w: 1, h: 1 };
     }
     return this._box;
   }
@@ -216,12 +416,26 @@ class AnimateFrame {
     // 今の変換を1回だけ控えて、スプライトごとに setTransform（= 控えた変換 × 原点 × そのスプライトの行列）で描く
     const t = ctx.getTransform();
     const base = mul([t.a, t.b, t.c, t.d, t.e, t.f], [1, 0, 0, 1, ox, oy]);
-    for (const { sp, m } of this.list) {
-      const M = mul(base, m);
+    // useRenderTexture 相当: スプライト全体のアルファが 1 未満（または atlas.useRenderTexture）のときは、いったん 1 枚に描いてから
+    // 全体に 1 回だけアルファをかける（パーツごとに薄くすると、重なった部分が濃く見える。flixel-animate の renderTexture と同じ結果）
+    if ((ctx.globalAlpha < 1 || this.atlas.useRenderTexture) && this.list.length > 1) {
+      const b = this.box,
+        sx = Math.hypot(t.a, t.b) || 1,
+        sy = Math.hypot(t.c, t.d) || 1;
+      const sc = Math.min(1, 4096 / Math.max(b.w * sx, b.h * sy));
+      const cv = (this._rt ||= document.createElement("canvas"));
+      cv.width = Math.max(1, Math.ceil(b.w * sx * sc));
+      cv.height = Math.max(1, Math.ceil(b.h * sy * sc));
+      const g = cv.getContext("2d");
+      g.clearRect(0, 0, cv.width, cv.height);
+      drawOps(g, this.list, [sx * sc, 0, 0, sy * sc, -b.x * sx * sc, -b.y * sy * sc]);
+      const M = mul(base, [1, 0, 0, 1, b.x, b.y]);
       ctx.setTransform(M[0], M[1], M[2], M[3], M[4], M[5]);
-      const k = sp.image.k || 1;
-      ctx.drawImage(sp.image, sp.x * k, sp.y * k, sp.w * k, sp.h * k, 0, 0, sp.w, sp.h);
+      ctx.drawImage(cv, 0, 0, b.w, b.h);
+      ctx.setTransform(t);
+      return;
     }
+    drawOps(ctx, this.list, base);
     ctx.setTransform(t);
   }
 }
@@ -247,78 +461,114 @@ export class AnimateAtlas {
     if (!this.legacy && !animation?.AN) throw Error("Animation.json の形式が分かりません（AN / ANIMATION がありません）");
   }
 
-  // ---- タイムラインの走査（描かずに、スプライトと行列を emit に渡す） ----
+  // ---- タイムラインの走査（描かずに、{sp, m, c, b} の列と、マスクつきグループ {group, items, clip} を emit に渡す） ----
   traverse(spec, emit) {
+    const ctx = { swf: !!this.swfMode };
     if (this.legacy) {
       const root = this.animation.ANIMATION,
         sym = (this.animation.SYMBOL_DICTIONARY?.Symbols || []).find((s) => s.SYMBOL_name === spec.legacyName);
       const tl = root?.SYMBOL_name === spec.legacyName ? root.TIMELINE : sym?.TIMELINE;
-      if (tl) this._legacy(tl, spec.atlasFrame, IDENT, 0, emit);
-    } else this._modern(spec.symbol, spec.atlasFrame, IDENT, 0, emit);
+      if (tl) this._legacy(tl, spec.atlasFrame, IDENT, null, null, 0, emit, ctx);
+    } else this._modern(spec.symbol, spec.atlasFrame, IDENT, null, null, 0, emit, ctx);
   }
-  _put(sp, m, emit) {
-    if (sp) emit(sp, sp.rotated ? mul(m, ROT(sp.w)) : m);
+  _put(sp, m, c, b, emit) {
+    if (sp) emit({ sp, m: sp.rotated ? mul(m, ROT(sp.w)) : m, c, b });
   }
   _symbol(name) {
     // シンボルは数百個あることがあり、毎回の線形探索は遅いので、名前 → シンボルの表を1回だけ作る
     if (!this._symMap) this._symMap = new Map((this.animation.SD?.S || []).map((x) => [x.SN, x]));
     return this._symMap.get(name);
   }
-  _modern(name, fr, m, depth, emit) {
+  /**
+   * レイヤー列（下から上の順）を処理する共通部分。
+   * Clipper レイヤー（マスク）は描かず、Clipped_by でそれを指すレイヤーを「マスクで切り抜いたグループ」にする。Folder は飛ばす（flixel-animate の Layer と同じ）
+   */
+  _layers(layers, legacy, drawLayer, emit) {
+    const kind = (l) => layerKind(l, legacy);
+    const byName = new Map();
+    for (const l of layers) if (kind(l) === "clipper") byName.set(layerName(l), l);
+    for (let li = layers.length - 1; li >= 0; li--) {
+      const l = layers[li],
+        k = kind(l);
+      if (k !== "normal") continue;
+      const maskName = layerClippedBy(l),
+        mask = maskName !== undefined && maskName !== null ? byName.get(maskName) : null;
+      if (!mask) {
+        drawLayer(l, emit);
+        continue;
+      }
+      const items = [],
+        clip = [];
+      drawLayer(l, (o) => items.push(o));
+      drawLayer(mask, (o) => clip.push(o));
+      if (items.length && clip.length) emit({ group: true, items, clip });
+    }
+  }
+  _modern(name, fr, m, pc, pb, depth, emit, ctx) {
     if (depth > 20) return;
     const sym = name === "__MAIN__" ? null : this._symbol(name);
     if (name !== "__MAIN__" && !sym) return;
     const layers = (sym ? sym.TL?.L : this.animation.AN?.TL?.L) || [];
-    for (let li = layers.length - 1; li >= 0; li--) {
+    this._layers(layers, false, (layer, out) => {
       let f = null;
-      for (const k of layers[li].FR || []) {
+      for (const k of layer.FR || []) {
         const i = Number(k.I) || 0;
         if (i <= fr && fr < i + Math.max(1, Number(k.DU) || 1) && (!f || i > Number(f.I))) f = k;
       }
-      if (!f) continue;
+      if (!f) return;
       for (const e of f.E || []) {
         const o = e.SI || e.ASI;
         if (!o) continue;
         const local = o.MX || (o.M3D?.length === 16 ? [o.M3D[0], o.M3D[1], o.M3D[4], o.M3D[5], o.M3D[12], o.M3D[13]] : null) || IDENT;
         const M = mul(m, local);
-        if (e.ASI) this._put(this.sprites.get(String(o.N)), M, emit);
+        const c = concatColor(e.SI ? parseColor(o.C) : null, pc),
+          b = parseBlend(o.B) ?? pb;
+        if (e.ASI) this._put(this.sprites.get(String(o.N)), M, c, b, out);
         else {
           const child = this._symbol(o.SN);
           if (!child) continue;
           const len = Math.max(1, timelineLength(child.TL?.L || []));
-          const first = Math.max(0, Number(o.FF) || 0),
-            elapsed = Math.max(0, fr - (Number(f.I) || 0));
-          const mode = String(o.LP || "LP").toUpperCase();
-          const cf = mode.includes("SF") || mode.includes("SINGLEFRAME") ? first : mode.includes("PO") || mode.includes("PLAYONCE") ? Math.min(first + elapsed, len - 1) : (first + elapsed) % len;
-          this._modern(o.SN, cf, M, depth + 1, emit);
+          const cf = childFrame(
+            { first: Math.max(0, Number(o.FF) || 0), last: o.LF === undefined ? -1 : Number(o.LF), mode: loopMode(o.LP), type: symType(o.ST) },
+            Math.max(0, fr - (Number(f.I) || 0)),
+            len,
+            ctx.swf,
+          );
+          if (cf < 0) continue;
+          this._modern(o.SN, cf, M, c, b, depth + 1, out, ctx);
         }
       }
-    }
+    }, emit);
   }
-  _legacy(tl, t, m, depth, emit) {
+  _legacy(tl, t, m, pc, pb, depth, emit, ctx) {
     if (depth > 25) return;
     const layers = tl?.LAYERS || [];
     const mat = (x) => (x ? [Number(x.m00) || 0, Number(x.m01) || 0, Number(x.m10) || 0, Number(x.m11) || 0, Number(x.m30) || 0, Number(x.m31) || 0] : IDENT);
-    for (let li = layers.length - 1; li >= 0; li--) {
-      const f = (layers[li].Frames || []).find((k) => t >= Number(k.index) && t < Number(k.index) + Math.max(1, Number(k.duration) || 1));
-      if (!f) continue;
+    this._layers(layers, true, (layer, out) => {
+      const f = (layer.Frames || []).find((k) => t >= Number(k.index) && t < Number(k.index) + Math.max(1, Number(k.duration) || 1));
+      if (!f) return;
       for (const item of f.elements || []) {
         if (item.ATLAS_SPRITE_instance) {
           const si = item.ATLAS_SPRITE_instance;
-          this._put(this.sprites.get(String(si.name)), mul(m, mat(si.Matrix3D)), emit);
+          this._put(this.sprites.get(String(si.name)), mul(m, mat(si.Matrix3D)), pc, pb, out);
         } else if (item.SYMBOL_Instance) {
           const si = item.SYMBOL_Instance;
           const child = (this.animation.SYMBOL_DICTIONARY?.Symbols || []).find((s) => s.SYMBOL_name === si.SYMBOL_name);
           if (!child) continue;
-          const len = legacyDuration(child.TIMELINE),
-            first = Math.max(0, Number(si.firstFrame) || 0),
-            elapsed = Math.max(0, t - (Number(f.index) || 0));
-          const mode = String(si.loop || "loop").toLowerCase();
-          const cf = mode === "singleframe" ? first : mode === "playonce" ? Math.min(first + elapsed, len - 1) : (first + elapsed) % len;
-          this._legacy(child.TIMELINE, cf, mul(m, mat(si.Matrix3D)), depth + 1, emit);
+          const len = legacyDuration(child.TIMELINE);
+          const c = concatColor(parseColor(si.color), pc),
+            b = parseBlend(si.blend ?? si.B) ?? pb;
+          const cf = childFrame(
+            { first: Math.max(0, Number(si.firstFrame) || 0), last: si.lastFrame === undefined ? -1 : Number(si.lastFrame), mode: loopMode(si.loop), type: symType(si.symbolType) },
+            Math.max(0, t - (Number(f.index) || 0)),
+            len,
+            ctx.swf,
+          );
+          if (cf < 0) continue;
+          this._legacy(child.TIMELINE, cf, mul(m, mat(si.Matrix3D)), c, b, depth + 1, out, ctx);
         }
       }
-    }
+    }, emit);
   }
 
   // ---- フレーム列 ----

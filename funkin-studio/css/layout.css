@@ -42,6 +42,17 @@
   padding: 22px;
 }
 
+/* ホームの言語ボタン: タイトル（大きな文字）の 12px 右 */
+#studioHome .homeTitleRow { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+#studioHome .homeTitleRow h1 { margin: 0; }
+#studioHome .homeLang { position: relative; flex: 0 0 auto; }
+#homeLangBtn { padding: 4px 10px; white-space: nowrap; }
+#homeLangMenu {
+  position: absolute; top: calc(100% + 4px); left: 0; z-index: 40; display: flex; flex-direction: column; gap: 4px;
+  padding: 6px; background: #262626; border: 1px solid #000; box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.5);
+}
+#homeLangMenu[hidden] { display: none; }
+
 /* Editing controls follow the loaded Animation.json schema. */
 #animateWorkspace[data-schema="legacy"] .modern-only {
   display: none !important;

@@ -10,6 +10,8 @@
 
    目次: 1.翻訳辞書 2.数字入りの文言 3.変換の仕組み 4.I18n クラス（言語の切り替えと、画面の変化の監視）
    ============================================================ */
+import { MORE_DICTIONARY as more } from "./i18nMore.js";
+import { PHRASES as phrases } from "./i18nPhrases.js";
 // このファイルのトップレベルの変数(dictionary など)は、モジュールの外からは見えない（IIFE で包む必要がなくなった）
 // ============================================================
 // 1. 翻訳辞書
@@ -232,6 +234,26 @@ Object.assign(dictionary, {
   "ズームアウト": "Zoom out",
 });
 
+// 追加分4（v3.30.10）: 英語の欠落を埋めた分（i18nMore.js）
+Object.assign(dictionary, more);
+// 辞書の引き方: 空白（改行・連続スペース）は 1 つにそろえて比べる。HTML の改行位置で訳が外れないように
+const squash = (s) => s.replace(/\s+/g, " ").trim();
+const lookup = new Map();
+const lookupBuilt = { n: 0 };
+function find(text) {
+  const t = squash(text);
+  if (lookupBuilt.n !== Object.keys(dictionary).length) {
+    lookup.clear();
+    for (const [k, v] of Object.entries(dictionary)) lookup.set(squash(k), v);
+    lookupBuilt.n = Object.keys(dictionary).length;
+  }
+  const hit = lookup.get(t);
+  if (hit !== undefined) return hit;
+  // 「English（日本語の補足）」「English / 日本語」の形は、英語の部分だけにする（見出しのつけ方がこの形のため）
+  const m = t.match(/^([A-Za-z][A-Za-z0-9 &'.+\-]*?)\s*(?:[（(][^()（）]*[ぁ-んァ-ン一-龯][^()（）]*[）)]|\/\s*[ぁ-んァ-ン一-龯][^/]*)$/);
+  return m ? m[1].trim() : undefined;
+}
+
 // ============================================================
 // 2. 数字を含む文言の翻訳
 // ============================================================
@@ -243,6 +265,9 @@ const dynamicTranslations = [
   ],
   [/^✓ 登録済み$/, () => "✓ Registered"],
   [/^○ 未登録$/, () => "○ Not registered"],
+  [/^小節\s*(\d+)\s*·\s*step\s*(\d+)\s*·\s*([\d.]+)\s*BPM\s*·\s*(.+)$/, (m) => `Measure ${m[1]} · step ${m[2]} · ${m[3]} BPM · ${m[4]}`],
+  [/^(.+?)\s*ノーツ\s*(\d+)\s*・\s*イベント\s*(\d+)\s*速度\s*(.+)$/, (m) => `${m[1]}   Notes ${m[2]} · Events ${m[3]}   Speed ${m[4]}`],
+  [/^判定の瞬間の、ノーツと受け皿の中心のずれ/, (m, t) => t.replace(/判定の瞬間の、ノーツと受け皿の中心のずれ（V-Slice と同じ計算。0,0 なら重なる）/, "Offset between the note and receptor centers at the moment of the hit (same calculation as V-Slice; 0, 0 means they overlap)").replace(/ノーツ − 受け皿/g, "note − receptor")],
 ];
 
 // ============================================================
@@ -268,18 +293,25 @@ function localizeText(node) {
   }
   const trim = raw.trim();
   if (!trim) return;
-  let replacement = dictionary[trim];
+  let replacement = find(trim);
   if (replacement === undefined) {
+    const sq = squash(trim);
     for (const [pattern, fn] of dynamicTranslations) {
-      const match = trim.match(pattern);
+      const match = sq.match(pattern);
       if (match) {
-        replacement = fn(match);
+        replacement = fn(match, sq);
         break;
       }
     }
   }
+  // どれにも当たらない日本語の文（say() のメッセージなど）は、部分ごとの置き換えで英語にする
+  if (replacement === undefined && currentLanguage === "en" && /[ぁ-んァ-ン一-龯]/.test(trim)) {
+    let t = trim;
+    for (const [re, en] of phrases) t = t.replace(re, en);
+    if (t !== trim) replacement = t;
+  }
   const desired =
-    currentLanguage === "en" && replacement !== undefined ? raw.replace(trim, replacement) : raw;
+    currentLanguage === "en" && replacement !== undefined ? raw.replace(trim, () => replacement) : raw;
   if (node.nodeValue !== desired) node.nodeValue = desired;
 }
 // 要素の属性などを翻訳する:
@@ -297,14 +329,14 @@ function localizeElement(el) {
     if (!el.hasAttribute("data-original-placeholder"))
       el.setAttribute("data-original-placeholder", el.getAttribute("placeholder"));
     const orig = el.getAttribute("data-original-placeholder");
-    const desired = currentLanguage === "en" ? dictionary[orig] || orig : orig;
+    const desired = currentLanguage === "en" ? find(orig) ?? orig : orig;
     if (el.getAttribute("placeholder") !== desired) el.setAttribute("placeholder", desired);
   }
   if (el.matches?.("[title]") && /[ぁ-んァ-ン一-龯]/.test(el.getAttribute("title"))) {
     if (!el.hasAttribute("data-original-title"))
       el.setAttribute("data-original-title", el.getAttribute("title"));
     const orig = el.getAttribute("data-original-title");
-    const desired = currentLanguage === "en" ? dictionary[orig] || orig : orig;
+    const desired = currentLanguage === "en" ? find(orig) ?? orig : orig;
     if (el.getAttribute("title") !== desired) el.setAttribute("title", desired);
   }
 }

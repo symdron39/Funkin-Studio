@@ -471,6 +471,17 @@ body {
   padding: 22px;
 }
 
+/* ホームの言語ボタン: タイトル（大きな文字）の 12px 右 */
+#studioHome .homeTitleRow { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+#studioHome .homeTitleRow h1 { margin: 0; }
+#studioHome .homeLang { position: relative; flex: 0 0 auto; }
+#homeLangBtn { padding: 4px 10px; white-space: nowrap; }
+#homeLangMenu {
+  position: absolute; top: calc(100% + 4px); left: 0; z-index: 40; display: flex; flex-direction: column; gap: 4px;
+  padding: 6px; background: #262626; border: 1px solid #000; box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.5);
+}
+#homeLangMenu[hidden] { display: none; }
+
 /* Editing controls follow the loaded Animation.json schema. */
 #animateWorkspace[data-schema="legacy"] .modern-only {
   display: none !important;
@@ -1935,8 +1946,737 @@ class App {
 return { App };
 })();
 
-/* ===== funkin-studio/js/services/i18n.js ===== */
+/* ===== funkin-studio/js/services/i18nMore.js ===== */
 const __m5 = (() => {
+/* 辞書の追加分（v3.30.10: 英語表示で日本語のまま残っていた 530 件あまり）。キーは空白を1つにそろえた日本語 */
+const MORE_DICTIONARY = {
+ ".fnfc 保存": ".fnfc Save",
+ "0に戻す": "Reset to 0",
+ "1 フレーム戻る": "Back 1 frame",
+ "1 フレーム進む": "Forward 1 frame",
+ "1 小節戻る": "Back 1 measure",
+ "1 小節進む": "Forward 1 measure",
+ "1行の軽量JSONで保存": "Save as compact one-line JSON",
+ "AI開発アシスタント": "AI development assistant",
+ "Animation.jsonのFR.Nを編集します。変更は通常のAnimation.json保存に含まれ、Undo/Redoも共有します。": "Edits FR.N of Animation.json. Changes are included in the normal Animation.json save and share Undo/Redo.",
+ "Animation.json保存": "Export Animation.json",
+ "Animations（アニメーション）": "Animations",
+ "Animations（アニメ）": "Animations",
+ "Atlasから削除するとPNGとspritemap JSONを再構築します。使用中のパーツと、削除後も残る回転済みパーツは保護されます。": "Deleting from the atlas rebuilds the PNG and spritemap JSON. Parts in use, and rotated parts that remain after deletion, are protected.",
+ "Atlasを再構築した場合はPNGとspritemap JSONをセットで保存してください。": "If you rebuilt the atlas, save the PNG and spritemap JSON as a pair.",
+ "Atlas画像の管理・単体PNG保存": "Manage atlas images / save single PNGs",
+ "Audio（音声トラック）": "Audio (tracks)",
+ "BF を映す": "Show BF",
+ "BPM を変えたら、ノーツ・イベントの時間を再計算（step 位置を保つ）": "When BPM changes, recalculate note / event times (keeps the step position)",
+ "Character JSONを解析すると、assetPathごとにアップロード欄が表示されます。": "Character JSON: parse it and an upload field appears for each assetPath.",
+ "Character Data（キャラクター設定）": "Character Data",
+ "Character Editor / 今後実装予定": "Character Editor / Coming soon",
+ "DAD を映す": "Show DAD",
+ "Difficulty（難易度）": "Difficulty",
+ "Esc: 一時停止 / 再開。スマホは画面をタップ（右側のレーンが自分）。ズレの + は「遅い」です。": "Esc: pause / resume. On mobile, tap the screen (the right-hand lanes are yours). A + in the offset means \"late\".",
+ "FPS を表示": "Show FPS",
+ "FPS ログをコピー": "Copy FPS log",
+ "Fakeout形式のレイヤーとパーツを編集します。元のJSON構造を保持し、専用ボタンで書き出します。": "Edits Fakeout-format layers and parts. Keeps the original JSON structure; export with the dedicated button.",
+ "File / ファイル": "File",
+ "FrameLabelの編集（AnimateAtlas統合）": "Edit FrameLabels (AnimateAtlas integrated)",
+ "Funkin' Studioの制作・協力に関わった方々。AIがの説明やアイコンが書いてある箇所は、Reoが勝手に作ったものではなく、AI自身が自分の意思として書いたもの。": "People who helped make Funkin' Studio. Where the AI's description or icon is written, it was not made up by Reo; the AI wrote it itself.",
+ "GF を映す": "Show GF",
+ "Group（グループ）": "Group",
+ "Hit / Scroll（判定・スクロール）": "Hit / Scroll",
+ "Hud の表示 / 非表示 (H)": "Show / hide HUD (H)",
+ "Inst を選ぶ": "Choose Inst",
+ "JSON を解析 / 再読み込み": "Parse JSON / Reload",
+ "JSONのflipXを適用": "Apply the JSON's flipX",
+ "JSONを解析 / 再読み込み": "Parse JSON / Reload",
+ "JSONを解析して必要なアトラスを検出": "Parse JSON and detect required atlases",
+ "JSON最適化（空白・改行を削除）": "Optimize JSON (remove whitespace and line breaks)",
+ "Metadata（曲情報）": "Metadata",
+ "Notes & Events（編集）": "Notes & Events",
+ "Objects（レイヤー）": "Objects (layers)",
+ "PNGを保存": "Save PNG",
+ "PNG・spritemap JSON・Animation JSONを選択してください。": "Select the PNG, spritemap JSON and Animation JSON.",
+ "PNG追加・アトラス再構築": "Add PNG / rebuild atlas",
+ "Prefix全体": "Whole prefix",
+ "Prefix名を変更": "Rename prefix",
+ "Scroll が1でない物は、カメラが動くと遅れて動きます（視差）。ここでカメラ位置を動かすと見え方を確認できます。保存には影響しません。": "Anything with a Scroll other than 1 lags behind when the camera moves (parallax). Move the camera here to check how it looks. This is not saved.",
+ "SongEvent / NoteKind は、ID・名前・項目を読み取って種類に追加します。実行はプレイテストのときだけです。読み込んだもの（②）はこのブラウザに記憶されます。": "SongEvents / NoteKinds are added to the list by reading their ID, name and fields. They only run during a playtest. Scripts you load (②) are remembered in this browser.",
+ "Stage Data Settings（ステージ全体）": "Stage Data Settings (whole stage)",
+ "Symbolとレイヤーを選び、要素の変形行列を変更して「変形を適用」を押します。選択中フレームのキーに反映されます。": "Pick a symbol and layer, change the element's transform matrix, then press \"Apply transform\". It is applied to the key of the selected frame.",
+ "Symbolを削除": "Delete symbol",
+ "Symbolを複製": "Duplicate symbol",
+ "Symbolを追加": "Add symbol",
+ "Timing（BPM・拍子）": "Timing (BPM / time signature)",
+ "Voices を追加": "Add Voices",
+ "XMLとPNGを選択してください。": "Select the XML and PNG.",
+ "XMLを保存": "Save XML",
+ "X座標": "X",
+ "X（足元）": "X (feet)",
+ "Y座標": "Y",
+ "Y（足元）": "Y (feet)",
+ "ZIPから復元 / 一括読み込み": "Restore / batch import from ZIP",
+ "altInstrumentals（カンマ区切り）": "altInstrumentals (comma-separated)",
+ "character.json だけ選択": "Select character.json only",
+ "character.json と画像・アトラス定義を選択してください。": "Select character.json and the image / atlas definition files.",
+ "character.json 保存": "Save character.json",
+ "chart + metadata + 音声をまとめた .fnfc（公式の Chart Editor で開けます）": "Bundle chart + metadata + audio into one .fnfc (opens in the official Chart Editor)",
+ "death（ゲームオーバー演出）": "death (game over)",
+ "default / normal ノーツ 0・イベント 0 速度 1×": "default / normal   Notes 0 · Events 0   Speed 1×",
+ "downConfirmHold（未設定）": "downConfirmHold (not set)",
+ "downConfirm（未設定）": "downConfirm (not set)",
+ "downPress（未設定）": "downPress (not set)",
+ "downStatic（未設定）": "downStatic (not set)",
+ "fallback（無い項目の代わりに使う noteStyle）": "fallback (noteStyle to use for missing entries)",
+ "flipX（Character JSONに保存）": "flipX (saved in the Character JSON)",
+ "frameIndices（カンマ区切り、空欄は未指定）": "frameIndices (comma-separated, empty = unspecified)",
+ "generatedBy は自動で設定され、変更できません": "generatedBy is set automatically and cannot be changed",
+ "healthIcon（ヘルスアイコン）": "healthIcon",
+ "holdNoteCover（ホールド中のカバー）": "holdNoteCover (cover while holding)",
+ "holdNote（ホールドの胴体・終端）": "holdNote (body and end of a hold)",
+ "instrumental（空=既定の Inst）": "instrumental (empty = default Inst)",
+ "isPixel（ドット絵・補間なし）": "isPixel (pixel art, no smoothing)",
+ "kind（空=通常）": "kind (empty = normal)",
+ "leftConfirmHold（未設定）": "leftConfirmHold (not set)",
+ "leftConfirm（未設定）": "leftConfirm (not set)",
+ "leftPress（未設定）": "leftPress (not set)",
+ "leftStatic（未設定）": "leftStatic (not set)",
+ "main（0.8 系）": "main (0.8 series)",
+ "mod zip に書き出す": "Export to a mod zip",
+ "mod zip（全部）": "mod zip (everything)",
+ "mod に無い本体アセットを GitHub（Funkin.assets）から取得する": "Fetch base-game assets missing from the mod from GitHub (Funkin.assets)",
+ "mod のフォルダ全体を選ぶと、json とアセットが別のフォルダにあっても、assetPath から自動で探します。中身は必要になったときだけ読むので、大きなフォルダでも軽いです": "Pick the whole mod folder and assets are found automatically from assetPath, even if the json and assets are in different folders. Contents are read only when needed, so large folders stay light.",
+ "mod の配置": "Mod layout",
+ "mod を zip にして 1 つ選びます（スマホ可）。zip の中身は必要になったものだけ取り出すので、大きな mod でも軽いです": "Pick one mod as a zip (works on mobile). Only what is needed is extracted from the zip, so large mods stay light.",
+ "mod を読み込む": "Load a mod",
+ "mod パックを zip で登録": "Register a mod pack as a zip",
+ "mod フォルダ全体を登録（PC）": "Register a whole mod folder (PC)",
+ "noteSplash（ヒット時のスプラッシュ）": "noteSplash (splash on hit)",
+ "noteStrumline（受け皿）": "noteStrumline (receptors)",
+ "noteStyle の JSON を開く": "Open a noteStyle JSON",
+ "noteStyle を開く…": "Open noteStyle...",
+ "noteStyle を開くか、「新規」で作り始めてください。": "Open a noteStyle, or start with \"New\".",
+ "noteStyle（data/notestyles/*.json）の見た目とオフセットを編集します。V-Slice 本体には無い、Funkin' Studio のエディタです。": "Edit the look and offsets of a noteStyle (data/notestyles/*.json). This editor is specific to Funkin' Studio and is not in the base V-Slice game.",
+ "note（ノーツの頭）": "note (note head)",
+ "offsets: 受け皿の左上に足されます（+ で右・下）。受け皿の大きさは XML の最初のフレーム × scale で決まります。 アニメごとの offsets は 0.8.7 の本編では読まれないため、編集できません。": "offsets: added to the receptor's top-left (+ = right / down). The receptor size is decided by the first XML frame × scale. Per-animation offsets are not read by the 0.8.7 game, so they cannot be edited.",
+ "opponentVocals（カンマ区切り・空=opponent）": "opponentVocals (comma-separated, empty = opponent)",
+ "playerVocals（カンマ区切り・空=player）": "playerVocals (comma-separated, empty = player)",
+ "prefix（XML のフレーム名の頭）": "prefix (start of the XML frame name)",
+ "preview/public-playtest（0.9 プレビュー）": "preview/public-playtest (0.9 preview)",
+ "propの assetPath と同じ名前（フォルダ・拡張子は無視）のPNGを選ぶと自動で結び付きます。アニメ付き（Sparrow）propは同名のXMLも必要です（PNGと一緒に選択）。まとめて複数選択できます。名前が違う画像は、一覧の「選択」で手動で結び付けられます。": "Pick a PNG with the same name as the prop's assetPath (folders and extension ignored) and it is linked automatically. Animated (Sparrow) props also need the same-named XML (select it together with the PNG). You can select several at once. Images with different names can be linked manually with \"Select\" in the list.",
+ "rating（難易度の数字）": "rating (difficulty number)",
+ "rightConfirmHold（未設定）": "rightConfirmHold (not set)",
+ "rightConfirm（未設定）": "rightConfirm (not set)",
+ "rightPress（未設定）": "rightPress (not set)",
+ "rightStatic（未設定）": "rightStatic (not set)",
+ "scale を変えるとプレビューもすぐ変わります。既定値のままの項目は、JSON に書き出しません（元から書かれていた項目は残します）。": "Changing scale updates the preview right away. Items left at their default are not written to the JSON (items that were already there are kept).",
+ "scrollSpeed と ratings は難易度ごとです。events（カメラなど）は同じバリエーションの全難易度で共通です。": "scrollSpeed and ratings are per difficulty. Events (camera etc.) are shared by all difficulties of the same variation.",
+ "songId（ファイル名に使う）": "songId (used for file names)",
+ "spritemap JSON保存 (最小化)": "Export spritemap JSON (minified)",
+ "stage.json を開く": "Open stage.json",
+ "stage.json 保存": "Save stage.json",
+ "upConfirmHold（未設定）": "upConfirmHold (not set)",
+ "upConfirm（未設定）": "upConfirm (not set)",
+ "upPress（未設定）": "upPress (not set)",
+ "upStatic（未設定）": "upStatic (not set)",
+ "vocals のキャラ別のオフセットは、保存時にそのまま残ります。ここでは全キャラ共通の値を一括で設定します。": "Per-character vocals offsets are kept as they are on save. Here you set one value shared by all characters.",
+ "vocals（全体）": "vocals (all)",
+ "zIndex を +1（手前へ）": "zIndex +1 (forward)",
+ "zIndex を −1（奥へ）": "zIndex −1 (backward)",
+ "zip（スマホ可）": "zip (works on mobile)",
+ "← 左へ1": "← Left 1",
+ "←その他へ戻る": "← Back to Other",
+ "↑ 上へ1": "↑ Up 1",
+ "↔ ミラー": "↔ Mirror",
+ "↶ 戻す": "↶ Undo",
+ "↷ やり直す": "↷ Redo",
+ "⇄ 反転": "⇄ Flip",
+ "− 縮小": "− Zoom out",
+ "⊡ 全体": "⊡ Fit",
+ "⌖ 原点": "⌖ Origin",
+ "① character.json（最初に読み込む）": "① character.json (load this first)",
+ "① フレーム内の配置": "① Placement in frame",
+ "① ホーム画面で mod の zip / フォルダを読み込む → mod 内の .hxc を": "① Load a mod zip / folder on the Home screen → the mod's .hxc files",
+ "① 一括: character.json とアトラスを一度に": "① Bulk: character.json and atlases at once",
+ "② Atlas画像の管理": "② Manage atlas images",
+ "② ここでファイル（複数可・zip も可）またはフォルダを選ぶ": "② Pick files here (several, zip allowed) or a folder",
+ "② 分散: json → アトラスを別々に": "② Separate: json → atlases one by one",
+ "③ NoteKind は、ノートの「kind」欄にスクリプトの kind 名（例: bull）を入れると使われます（プレイテストで動きます）": "③ NoteKinds are used when you type the script's kind name (e.g. bull) in the note's \"kind\" field (works in the playtest)",
+ "■ここを終了": "■ End here",
+ "▭ 選択": "▭ Select",
+ "▲ 手前へ": "▲ Forward",
+ "▶ 再生": "▶ Play",
+ "▶ 再生バー": "▶ Playbar",
+ "▶ここを開始": "▶ Start here",
+ "▼ 奥へ": "▼ Backward",
+ "◆ キーフレームをタップして移動。横スクロール対応。複製は直前のパーツを引き継ぎ、次のキーまたはタイムライン末尾まで表示します。空のキーフレームはそのレイヤーのパーツを非表示にします。": "◆ Tap a keyframe to move it. Scrolls horizontally. Duplicate keeps the previous parts and shows them until the next key or the end of the timeline. An empty keyframe hides that layer's parts.",
+ "✋ 移動": "✋ Pan",
+ "✏ 配置": "✏ Place",
+ "⧉ 複製して追加": "⧉ Duplicate and add",
+ "いまのバリエーションで使うトラックだけが鳴ります。波形はチェックしたトラックを重ねて表示します。": "Only the tracks used by the current variation play. The waveform overlays the checked tracks.",
+ "いまの難易度のノーツをコピーして追加": "Copy the notes of the current difficulty and add them",
+ "ここで読み込んだ mod は、すべてのエディタで共有されます（中身は必要になったときだけ読みます）。": "A mod loaded here is shared by all editors (contents are read only when needed).",
+ "このバリエーションを削除": "Delete this variation",
+ "この操作では元のAtlas画像は削除されません。": "This does not delete the original atlas image.",
+ "この画像の配置をすべて解除": "Clear all placements of this image",
+ "この難易度をプレイテスト": "Playtest this difficulty",
+ "この難易度をプレイテスト (P)": "Playtest this difficulty (P)",
+ "これを開く": "Open this",
+ "こんにちは！もしよければ、このツールの評価やバグ報告をGitHubに投稿していただけると嬉しいです！": "Hi! If you'd like, please leave a review or report bugs on GitHub!",
+ "すべてを画面に収める (F)": "Fit everything in view (F)",
+ "すべて選択": "Select all",
+ "その他": "Other",
+ "まだ読み込んでいません。": "Nothing loaded yet.",
+ "まとめて選択": "Select several",
+ "やり直す": "Redo",
+ "やり直す (Ctrl+Y)": "Redo (Ctrl+Y)",
+ "やり直す / Redo": "Redo",
+ "アトラスPNG保存": "Export atlas PNG",
+ "アトラスに統合": "Merge into atlas",
+ "アトラスのファイルを追加（何度でも・別フォルダからでも）": "Add atlas files (any number of times, even from other folders)",
+ "アトラス画像": "Atlas image",
+ "アトラス画像 (PNG)": "Atlas image (PNG)",
+ "アニメを再生": "Play animation",
+ "アニメを削除": "Delete animation",
+ "アニメーション": "Animation",
+ "アニメーション / シンボル": "Animation / Symbol",
+ "アニメーションoffsetの＋は左・上。全体offsetの＋は右・下。scaleもOffsetに適用し、フレーム切替時に原点を再計算しません。": "The + of an animation offset moves left / up. The + of the global offset moves right / down. Scale is applied to the offset too, and the origin is not recalculated when the frame changes.",
+ "アニメーションの管理": "Manage animations",
+ "アニメーションを再生する": "Play the animation",
+ "アニメーション名 / Prefix": "Animation name / Prefix",
+ "アニメーション設定を適用": "Apply animation settings",
+ "アニメーション追加": "Add animation",
+ "アニメ名を変更": "Rename animation",
+ "イベントスクリプトを実行（読み込み済みの .hxc）": "Run event scripts (loaded .hxc files)",
+ "イベント（右端の列に置く）": "Event (placed in the rightmost column)",
+ "エディタへ戻る": "Back to editor",
+ "エディタ上の表示 / 非表示": "Show / hide in the editor",
+ "オフにすると、グループ全体の offsets を動かします": "When off, moves the offsets of the whole group",
+ "オフのときは公式と同じで、ノーツの時間(ms)はそのまま、グリッド上の位置だけが変わります。": "When off it works like the official editor: the note time (ms) stays the same and only the position on the grid changes.",
+ "オフセットを 0, 0 に": "Set offset to 0, 0",
+ "カスタム名（スクリプトのイベント）": "Custom name (script event)",
+ "カメラY": "Camera Y",
+ "キャラ": "Character",
+ "キャラを外す": "Remove character",
+ "キャラクター": "Character",
+ "キャラクター名 (name)": "Character name (name)",
+ "キャラクター設定を適用": "Apply character settings",
+ "キャラクター設定（V-Slice）": "Character settings (V-Slice)",
+ "キャラ全体を画面に収める (F)": "Fit the whole character in view (F)",
+ "キー 左": "Key Left",
+ "キーの長さ（フレーム）": "Key length (frames)",
+ "キーの開始フレーム": "Key start frame",
+ "キーフレーム削除": "Delete keyframe",
+ "グリッドでノーツ・イベントをクリックして選んでください。": "Click a note or event on the grid to select it.",
+ "ゲームカメラの枠（1280×720）": "Game camera frame (1280×720)",
+ "コピー": "Copy",
+ "コードレビュー、デバッグ、UI設計、開発に関する相談を支援しました。AIによる協力であり、人間の開発メンバーではありません。": "Helped with code review, debugging, UI design and development questions. This is help from an AI, not a human development member.",
+ "シェーダー画質": "Shader quality",
+ "シンボル複製/追加": "Duplicate / add symbol",
+ "スキンを読み込む…": "Load skin...",
+ "スクリプトから参照する名前（任意）": "Name to refer to from scripts (optional)",
+ "スクリプト（HScript）": "Script (HScript)",
+ "スクロール: ドラッグで時間送り（スマホ向け） (3)": "Scroll: drag to move time (for mobile) (3)",
+ "スクロールテスト（ノーツが流れて、判定位置で消える）": "Scroll test (notes scroll and disappear at the hit line)",
+ "スクロール速度（chart の scrollSpeed）": "Scroll speed (chart's scrollSpeed)",
+ "スタイル情報": "Style info",
+ "ステージ": "Stage",
+ "ステージ / アセットを開く…": "Open stage / assets...",
+ "ステージとキャラクターを表示（読み込んだ mod から）": "Show the stage and characters (from the loaded mod)",
+ "スナップを粗く": "Coarser snap",
+ "スナップを細かく": "Finer snap",
+ "スナップ（←/→ キーでも変更）": "Snap (also changes with the ← / → keys)",
+ "スプライトを選択...": "Select sprite...",
+ "スプライト選択・Prefix編集": "Select sprite / edit Prefix",
+ "ズレを補正": "Correct the lag",
+ "ズーム": "Zoom",
+ "ズーム100%": "Zoom 100%",
+ "ズーム100%・原点を中央へ": "Zoom 100% and recenter the origin",
+ "ズームアウト": "Zoom out",
+ "ズームイン": "Zoom in",
+ "ズーム（ホイールでも可）": "Zoom (mouse wheel also works)",
+ "タイムライン": "Timeline",
+ "タッチでパーツを移動": "Move parts by touch",
+ "ダウンスクロール": "Downscroll",
+ "ダウンスクロール（上から下へ流れる）": "Downscroll (notes flow from top to bottom)",
+ "ドラッグで「選択中のアニメ個別」の offsets を動かす": "Drag to move the offsets of the selected animation only",
+ "ノーツの大きさの目安（レーンの枠）": "Guide for the note size (lane frame)",
+ "ノーツの枠": "Note frame",
+ "ノーツは「受け皿の中心」に重なった瞬間（= 判定の時刻）に消え、受け皿が Confirm になります。ノーツの絵と受け皿の絵が、その瞬間にぴったり重なるように、offsets を合わせてください（スクロールテストの表示でも、絵をドラッグして動かせます）。1ms あたり 0.45px × 速度で流れます（V-Slice の PIXELS_PER_MS）。判定の幅の初期値は V-Slice 0.8 の目安です。": "A note disappears the moment it overlaps the center of the receptor (= hit time), and the receptor turns to Confirm. Adjust offsets so the note and receptor art overlap exactly at that moment (you can also drag the art in the scroll test). Notes flow at 0.45px per ms × speed.",
+ "ノートをミラー": "Mirror notes",
+ "ノートを反転": "Flip notes",
+ "ノートスキン": "Note skin",
+ "バグ修正とコードの見直しをお手伝いしました。Reoさんの「Funkin' Studio」、これからも応援しています！（AIによる協力であり、人間の開発メンバーではありません）": "Helped with bug fixes and code review. I'll keep cheering on Reo's \"Funkin' Studio\"! (Help from an AI, not a human development member)",
+ "バリエーション": "Variation",
+ "パーツZIP (atlas_parts/*.png + atlas_manifest.json)": "Parts ZIP (atlas_parts/*.png + atlas_manifest.json)",
+ "パーツを一覧で選択してからプレビューをドラッグすると、直接位置を調整できます。追加PNGはアトラスへ組み込んでspritemapも更新します。": "Select parts from the list, then drag the preview to adjust their position directly. Added PNGs are merged into the atlas and the spritemap is updated.",
+ "パーツ切り抜き / ZIPダウンロード": "Cut out parts / download ZIP",
+ "ヒット音": "Hit sound",
+ "ファイルを追加（別フォルダのものを足す）": "Add files (from another folder)",
+ "ファイルを選ぶ": "Choose files",
+ "ファイルを開く / 追加…": "Open / add files...",
+ "ファイルを開く…": "Open file...",
+ "フォルダごと登録（AnimateAtlas 向け・PC）": "Register a whole folder (for AnimateAtlas, PC)",
+ "フォルダごと追加（PC）": "Add a whole folder (PC)",
+ "フォルダごと選択（PC）": "Select a whole folder (PC)",
+ "フォルダを選ぶ": "Choose a folder",
+ "フォルダ（PC）": "Folder (PC)",
+ "フレーム": "Frame",
+ "フレームの枠": "Frame box",
+ "フレームの枠を表示": "Show the frame box",
+ "フレーム編集": "Frame editing",
+ "プレイテスト": "Playtest",
+ "プレイヤー↔相手 (Shift+M)": "Player ↔ Opponent (Shift+M)",
+ "プレイヤーキャラも「元画像の向き」で編集できます。プレビューの切り替えはJSONに保存されません。flipXは「基本情報を適用」で保存対象になります。": "You can edit the player character in its original orientation too. The preview toggle is not saved to the JSON. flipX is saved with \"Apply basic info\".",
+ "プレビュー": "Preview",
+ "プレビューかレイヤー一覧で、propやキャラを選んでください。": "Select a prop or character in the preview or the layer list.",
+ "プレビューのアニメ": "Preview animation",
+ "プレビューの向き": "Preview facing",
+ "プレビューの絵をクリックすると、そのグループが選ばれます。ドラッグで offsets が動きます（Shift: 縦横どちらかに固定 / Alt: 小数のまま）。": "Click the art in the preview to select its group. Drag to move the offsets (Shift: lock to horizontal or vertical / Alt: keep decimals).",
+ "プレビューをドラッグ、または矢印キーで動かせます（Shiftで10、Altで0.1刻み）。ドラッグ右→Offset X減少、ドラッグ下→Offset Y減少。正のオフセットは左・上へ動きます。": "Drag the preview or use the arrow keys (Shift = 10, Alt = 0.1). Drag right → Offset X decreases, drag down → Offset Y decreases. Positive offsets move left / up.",
+ "プレビューをドラッグしても位置を調整できます。移動はXMLのframeX/frameYに反映されます。": "You can also drag the preview to adjust the position. Moves are written to the XML's frameX / frameY.",
+ "プレビュー方式": "Preview mode",
+ "プロパティ": "Properties",
+ "ボット": "Bot",
+ "ボード（絵とオフセットを並べて見る）": "Board (see art and offsets side by side)",
+ "メイン開発者": "Main developer",
+ "ラベル一覧": "Label list",
+ "ラベル名": "Label name",
+ "レイヤー": "Layer",
+ "レイヤーではなく選択した要素だけを移動します。X/Yを入力して適用するか、プレビューをドラッグしてください。変更は現在のキーフレームに保存されます。": "Moves only the selected element, not the layer. Enter X / Y and apply, or drag the preview. Changes are saved to the current keyframe.",
+ "レイヤーの重なり順（0が最前面）": "Layer stacking order (0 is frontmost)",
+ "レイヤーを前面へ": "Bring layer forward",
+ "レイヤーを前面へ ▲": "Bring layer forward ▲",
+ "レイヤーを背面へ": "Send layer backward",
+ "レイヤーを背面へ ▼": "Send layer backward ▼",
+ "レイヤー・要素の追加": "Add layers / elements",
+ "レイヤー・重なり順": "Layers / stacking order",
+ "レイヤー編集": "Layer editing",
+ "レイヤー追加": "Add layer",
+ "一時停止 (Esc)": "Pause (Esc)",
+ "上": "Up",
+ "上の要素一覧で配置を選択して削除。元のAtlas画像は残ります。": "Select a placement in the element list above and delete it. The original atlas image stays.",
+ "上ほど手前。👁 は表示のみ（保存されません）。": "Higher = in front. 👁 only toggles display (not saved).",
+ "下": "Down",
+ "下へ1 ↓": "Down 1 ↓",
+ "中央に合わせる": "Recenter",
+ "今すぐ保存": "Save now",
+ "今日は、何をしよう。": "What shall You do today?",
+ "位置": "Position",
+ "位置を適用": "Apply position",
+ "位置・回転・拡大縮小": "Position / rotation / scale",
+ "位置・変形": "Position / transform",
+ "何拍ごとに idle を再生するか（既定 1）": "How many beats between idle animations (default 1)",
+ "例: bopeebo": "e.g. bopeebo",
+ "保存と編集について": "About saving and editing",
+ "個別に保存（いまのバリエーション）": "Save individually (current variation)",
+ "元に戻す": "Undo",
+ "元に戻す (Ctrl+Z)": "Undo (Ctrl+Z)",
+ "元に戻す / Undo": "Undo",
+ "先頭から": "From start",
+ "先頭へ": "To start",
+ "先頭へ (Home)": "To start (Home)",
+ "入力オフセット (ms)": "Input offset (ms)",
+ "全バリエーションの JSON と音声を、mod の zip にまとめて書き出す": "Export the JSON and audio of all variations into one mod zip",
+ "全体を画面に収める (F)": "Fit everything in view (F)",
+ "全体を表示": "Show all",
+ "全体オフセットを適用": "Apply global offset",
+ "全体表示": "Fit to view",
+ "全選択": "Select all",
+ "再生 / 一時停止": "Play / pause",
+ "再生 / 一時停止 (Space)": "Play / pause (Space)",
+ "再生 / 停止": "Play / stop",
+ "再生バー": "Playbar",
+ "再生位置から": "From playhead",
+ "再生位置に貼り付け (Ctrl+V)": "Paste at playhead (Ctrl+V)",
+ "再生位置の小節の頭に変更点を追加": "Add a change at the start of the measure at the playhead",
+ "再生位置をプレビュー開始にする": "Use the playhead as the preview start",
+ "再生速度": "Playback speed",
+ "分母": "Denominator",
+ "切り取り": "Cut",
+ "切り替えは下の再生バーのメニューから。": "Switch from the menu in the playbar below.",
+ "判定の幅を表示": "Show hit window",
+ "判定の瞬間の、ノーツと受け皿の中心のずれ（V-Slice と同じ計算。0,0 なら重なる） left: ノーツ − 受け皿 = (-3.6, 3.0) px down: ノーツ − 受け皿 = (-3.7, 2.0) px up: ノーツ − 受け皿 = (-3.6, 2.0) px right: ノーツ − 受け皿 = (-3.6, 3.0) px ※ note の offsets は 0.8.7 では使われません": "Offset between the note and receptor centers at the moment of the hit (same calculation as V-Slice; 0, 0 means they overlap).",
+ "削除": "Delete",
+ "削除 (Delete)": "Delete (Delete)",
+ "前回の作業を復元": "Restore last session",
+ "単色の矩形prop": "Solid-color rectangle prop",
+ "原点へ": "To origin",
+ "取得するブランチ": "Branch to fetch",
+ "取得元のブランチ。自動 = mod が gameplay/ 配置（0.9）なら preview/public-playtest、そうでなければ main。main = 0.8 系の配置、preview/public-playtest = 0.9 プレビューの配置。変えると、前回取得したものを捨てて取り直します": "Branch to fetch from. Auto = preview/public-playtest if the mod uses the gameplay/ layout (0.9), otherwise main. main = the 0.8 layout, preview/public-playtest = the 0.9 preview layout. Changing it discards what was fetched before and fetches again.",
+ "右": "Right",
+ "右へ1 →": "Right 1 →",
+ "各assetPathにPNGとXML（Packer は TXT）、またはPNG・spritemap JSON・Animation.jsonを登録します。登録したファイルは端末内でのみ処理されます。": "Register a PNG and XML (TXT for Packer), or PNG, spritemap JSON and Animation.json, for each assetPath. Registered files are processed only on your device.",
+ "同じ位置に重なったノーツを1つにする": "Merge notes stacked at the same position into one",
+ "同一レイヤー内で前面へ": "Forward within layer",
+ "同一レイヤー内で背面へ": "Backward within layer",
+ "名前を入力…（未登録のイベント）": "Type a name... (unregistered event)",
+ "名前変更": "Rename",
+ "回転角度 (°、左回転はマイナス)": "Rotation (°, negative = left)",
+ "固定した中心を使用（表示のみ）": "Use fixed preview center (display only)",
+ "基本情報を適用": "Apply basic info",
+ "変形を適用": "Apply transform",
+ "変換を適用": "Apply transform",
+ "大きな画像の縮小": "Downscale large images",
+ "奥へ": "Backward",
+ "対応: SongEvent（イベント）/ NoteKind（ノートの kind）/ Module。読み込み方は 3 つ:": "Supported: SongEvent (events) / NoteKind (the note's kind) / Module. There are 3 ways to load:",
+ "対応: sparrow / packer / multisparrow / animateatlas / multianimateatlas。表示に使うのは基準アニメ（danceRight→danceLeft→idle）が使うアトラスだけです。": "Supported: sparrow / packer / multisparrow / animateatlas / multianimateatlas. Only the atlases used by the reference animation (danceRight → danceLeft → idle) are used for display.",
+ "対象": "Target",
+ "小節 0 · step 0 · 100 BPM · 4/4": "Measure 0 · step 0 · 100 BPM · 4/4",
+ "左ドラッグでビューを動かす（Space長押し / 中・右ドラッグでも可）": "Left-drag moves the view (or hold Space / middle- or right-drag)",
+ "左右を入れ替える (M)": "Swap left and right (M)",
+ "復元データなし。編集後は約4秒ごとに自動保存します。": "No recovery data. After you edit, it autosaves about every 4 seconds.",
+ "復元データを削除": "Delete recovery data",
+ "手前へ": "Forward",
+ "拍/小節": "Beats / measure",
+ "拡大": "Enlarge",
+ "指定角度だけ回転": "Rotate by angle",
+ "整形して保存（オフ=1行の軽量JSON）": "Save formatted (off = compact one-line JSON)",
+ "新しいバリエーションを追加": "Add a new variation",
+ "新しく置くノーツ": "New notes to place",
+ "新規": "New",
+ "新規 noteStyle": "New noteStyle",
+ "新規ステージ": "New stage",
+ "方向": "Direction",
+ "日本語": "Japanese",
+ "旧形式Animation.jsonを保存": "Save legacy Animation.json",
+ "旧形式Symbolの編集": "Edit legacy symbols",
+ "時間 (ms)": "Time (ms)",
+ "書き出し時に、読み込んだ元の mod 全体も zip に含める": "On export, also include the whole original mod you loaded in the zip",
+ "最初から": "From the beginning",
+ "最後のキーを末尾まで延長": "Extend the last key to the end",
+ "最後へ": "To end",
+ "未使用パーツをAtlasから削除": "Delete unused parts from the atlas",
+ "未使用パーツを一括削除": "Delete unused parts in bulk",
+ "未指定（既存値を維持）": "Unspecified (keep existing value)",
+ "枠": "Box",
+ "標準では軽量な1行JSONで保存します。チェックを外すと読みやすい整形JSONになります。データの値や未編集項目は削除しません。": "By default it saves compact one-line JSON. Uncheck this for readable formatted JSON. Data values and unedited items are not removed.",
+ "歌ってから idle に戻るまでの長さ（ステップ数。既定 8）": "How long until returning to idle after singing (in steps, default 8)",
+ "注意事項や、クレジットなどが記載されています。": "Notes and credits are written here.",
+ "現在のPrefixを全選択": "Select the whole current Prefix",
+ "現在のPrefixを削除": "Delete the current Prefix",
+ "現在のPrefixを複製": "Duplicate the current Prefix",
+ "現在のキーを削除": "Delete the current key",
+ "現在のフレーム": "Current frame",
+ "現在のフレームのみ": "Current frame only",
+ "現在のフレーム位置でキーフレームを分割・追加します。操作対象は選択中のレイヤーです。": "Splits / adds a keyframe at the current frame. The selected layer is the target.",
+ "現在の表示を複製": "Duplicate the current view",
+ "現在フレームを使用": "Use current frame",
+ "現在位置に複製": "Duplicate at frame",
+ "画像を使う prop がありません。": "No prop uses an image.",
+ "画像を見ながら複数選択。編集したPNGは同じZIPのmanifestと一緒に復元できます。": "Select several while looking at the images. Edited PNGs can be restored together with the manifest of the same ZIP.",
+ "画像を選んでpropを追加（ファイル名がassetPathになります）。同名のXML/TXTを一緒に選ぶとアニメ付き、Animation.json+spritemapならAnimateAtlas": "Pick an image to add a prop (the file name becomes the assetPath). Select the same-named XML / TXT too for an animated one, or Animation.json + spritemap for an AnimateAtlas.",
+ "画像を選択し、参照状況を確認してから完全削除します。使用中の画像は削除できません。": "Select images and delete them completely after checking their references. Images in use cannot be deleted.",
+ "画像アセット": "Image assets",
+ "画像・XML・JSON を追加（複数可。fallback 先の noteStyle もここへ）": "Add images / XML / JSON (several allowed; the fallback noteStyle goes here too)",
+ "画像・XML・TXT・AnimateAtlas を登録（複数可）": "Register images / XML / TXT / AnimateAtlas (several allowed)",
+ "相手ノーツを表示": "Show opponent notes",
+ "移動を適用": "Apply move",
+ "移動ツール": "Move tool",
+ "種類": "Type",
+ "空にする": "Clear",
+ "空のSymbolを追加": "Add an empty symbol",
+ "空のキーフレーム（非表示）": "Blank keyframe (hide)",
+ "空のフレームを追加": "Add an empty frame",
+ "結び付けのルール": "Linking rules",
+ "統合するXML + PNG": "XML + PNG to merge",
+ "統合時は画像を再配置し、XMLの座標を更新します。元ファイルは上書きしません。": "When merging, images are rearranged and the XML coordinates are updated. Original files are not overwritten.",
+ "編集するグループ": "Group to edit",
+ "編集するレイヤー": "Layer to edit",
+ "編集中のバリエーションの metadata です。": "Metadata of the variation being edited.",
+ "編集内容はブラウザ内のデータに反映されます。描画順はレイヤー順を入れ替えて変更します（先頭のレイヤーほど前面）。同一レイヤー内では要素順も変更できます。変更後はAnimation JSONを保存してゲーム内で確認してください。spritemap JSON・アトラスPNGはそれぞれ別々に保存できます。元ファイルは直接上書きしません。シンボル追加は選択中シンボルの複製、アニメーション追加はメインタイムライン末尾への新規ラベル追加です。プレビューで選択パーツをドラッグして位置調整できます。追加PNGを組み込むと、PNGとspritemap JSONを再構築して保存します。ZIP復元はPython版atlas_manifest.jsonの元座標を使用します。回転済みスプライトを含むアトラスは安全のため再構築を中止します。": "Edits are applied to the data in the browser. Change the draw order by reordering layers (the first layer is frontmost). Within a layer you can also reorder elements. After changing, save the Animation JSON and check it in the game.",
+ "編集用：元画像の向き（反転なし）": "For editing: original orientation (no flip)",
+ "編集範囲": "Edit range",
+ "縦横比を固定": "Lock aspect ratio",
+ "縮小": "Shrink",
+ "縮小しない（高画質・重い）": "Do not shrink (high quality, heavy)",
+ "置くイベント": "Event to place",
+ "自動": "Auto",
+ "自動で取り込みます": "Imported automatically",
+ "自動判別": "Auto-detect",
+ "自動（読み込んだ mod に合わせる）": "Auto (match the loaded mod)",
+ "自動（読み込んだ mod の配置に合わせる）": "Auto (match the loaded mod's layout)",
+ "色矩形を追加": "Add color rectangle",
+ "表示": "Show",
+ "表示しない": "Do not show",
+ "表示するキャラクター": "Characters to show",
+ "表示・再生設定": "Display / playback settings",
+ "複製": "Duplicate",
+ "複製 (Ctrl+D)": "Duplicate (Ctrl+D)",
+ "複製時は画像領域を共有し、名前と位置は個別に編集できます。新しいPrefix名を入力してから複製してください。": "Duplicating shares the image area; name and position can be edited separately. Enter a new Prefix name before duplicating.",
+ "要素": "Element",
+ "要素を前面へ": "Bring element forward",
+ "要素を背面へ": "Send element backward",
+ "要素・レイヤー編集": "Element / layer editing",
+ "視差プレビュー カメラX": "Parallax preview camera X",
+ "解除は現在のフレームに置かれた要素だけを対象にします。Atlas削除は全アニメーション・全シンボルの参照を確認し、未使用の場合のみ再配置して削除します。": "Removing only affects elements placed in the current frame. Deleting from the atlas checks references in all animations and symbols and, only if unused, rearranges and deletes it.",
+ "詳細（Prefix / animType / frameIndices）": "Details (Prefix / animType / frameIndices)",
+ "読み込み": "Load",
+ "読み込み / 更新": "Load / refresh",
+ "読み込み後にパーツが表示されます。": "Parts appear after loading.",
+ "読み込み方は2通りです。どちらも、選んだファイルは「ファイルの山」に集まり、あとから探されます。": "There are 2 ways to load. In both, the files you pick are collected into a \"file pile\" and looked up later.",
+ "読み込み済みの mod から AnimateAtlas を選ぶ": "Pick an AnimateAtlas from the loaded mod",
+ "読み込み済みの mod から Sparrow を選ぶ": "Pick a Sparrow from the loaded mod",
+ "読み込み済みの mod から noteStyle を選ぶ": "Pick a noteStyle from the loaded mod",
+ "読み込み済みの mod からキャラを選ぶ": "Pick a character from the loaded mod",
+ "読み込み済みの mod から曲を選ぶ": "Pick a song from the loaded mod",
+ "読み込んだ mod に無いキャラ・ステージ・ノートスタイル（と画像）を、FunkinCrew/Funkin.assets（GitHub）から必要な分だけ取得します。取得したものは書き出す zip には含めません": "Fetches only what is needed from FunkinCrew/Funkin.assets (GitHub) for characters, stages and note styles (and images) missing from the loaded mod. Fetched assets are not included in the exported zip",
+ "貼り付け": "Paste",
+ "辺 1024px まで（最軽量）": "Up to 1024px per side (lightest)",
+ "辺 2048px まで（軽量）": "Up to 2048px per side (light)",
+ "辺 4096px まで": "Up to 4096px per side",
+ "辺がこの大きさを超える PNG は、縮小してデコードします（メモリ節約。Low-end 端末向け）。次に読み込む画像から反映されます。": "PNGs whose side exceeds this size are decoded at a smaller size (saves memory; for low-end devices). Applied from the next image you load.",
+ "追加 / 更新": "Add / update",
+ "追加するAtlasパーツ": "Atlas part to add",
+ "追加するパーツをリストから選択してください。": "Select parts to add from the list.",
+ "追加するパーツ画像 (PNG/WebP)": "Part images to add (PNG/WebP)",
+ "速度倍率": "Speed multiplier",
+ "選択: ドラッグで範囲選択 (2)": "Select: drag to box-select (2)",
+ "選択Symbolを削除": "Delete selected symbol",
+ "選択したスプライトを削除": "Delete selected sprite",
+ "選択スプライトの新しいPrefix名": "New Prefix name for the selected sprite",
+ "選択スプライトを複製": "Duplicate selected sprite",
+ "選択ツール": "Select tool",
+ "選択パーツをPNG保存": "Save selected parts as PNG",
+ "選択パーツをZIP保存": "Save selected parts as ZIP",
+ "選択パーツをフレームから削除": "Remove selected parts from the frame",
+ "選択フレームにパーツを追加": "Add parts to the selected frame",
+ "選択ラベルを削除": "Delete selected label",
+ "選択レイヤーを削除": "Delete selected layer",
+ "選択レイヤー削除": "Delete selected layer",
+ "選択中": "Selected",
+ "選択中のスロットへ": "To the selected slot",
+ "選択位置へ移動": "Move to selected position",
+ "選択分を0000から連番": "Number the selection from 0000",
+ "選択要素の描画位置": "Drawing position of the selected element",
+ "選択解除": "Clear selection",
+ "配置: クリックでノーツ/イベントを置く・ドラッグで長さ・選択物をドラッグで移動 (1)": "Place: click to place a note / event, drag for length, drag a selection to move it (1)",
+ "配置ツール": "Place tool",
+ "配置先レイヤー": "Target layer",
+ "重なったノートを削除": "Delete stacked notes",
+ "重なり除去": "Remove overlaps",
+ "長さ (ms)": "Length (ms)",
+ "長さを適用": "Apply length",
+ "閉じる": "Close",
+ "開く": "Open",
+ "開く（.fnfc / chart.json / metadata.json / 音声。複数可）": "Open (.fnfc / chart.json / metadata.json / audio; several allowed)",
+ "開始": "Start",
+ "開始フレーム": "Start frame",
+ "開始位置": "Start position",
+ "難易度": "Difficulty",
+ "音声がまだありません。ファイルタブの「開く」「Inst を選ぶ」「Voices を追加」から読み込めます。": "No audio yet. Load it from \"Open\", \"Choose Inst\" or \"Add Voices\" in the File tab.",
+ "音声オフセット (ms)": "Audio offset (ms)",
+ "音声トラック…": "Audio tracks...",
+ "順序を適用": "Apply order",
+ "（なし）": "(none)",
+ "（名前の頭に mod: が付きます）": "(\"mod:\" is added to the start of the name)",
+ "＋ ここに追加": "+ Add here",
+ "＋ アニメーション追加": "+ Add animation",
+ "＋ 再生位置にイベントを追加": "+ Add event at playhead",
+ "＋ 拡大": "+ Zoom in",
+ "＋ 画像prop": "+ Image prop",
+ "＋ 空の難易度": "+ Empty difficulty",
+ "＋ 色矩形": "+ Color rectangle",
+ "🎞 アニメ": "🎞 Animation",
+ "🎯 グループ": "🎯 Group",
+ "🎯 判定・スクロール": "🎯 Hit / Scroll",
+ "💾 ローカル復元 / Local recovery": "💾 Local recovery",
+ "📁 ファイル": "📁 File",
+ "📁 ファイル・読み込み・書き出し": "📁 File / load / export",
+ "🗑 削除": "🗑 Delete",
+ "🧍 キャラ": "🧍 Character",
+ "🧩 パーツ管理（配置・Atlas）": "🧩 Parts (placement / atlas)"
+};
+
+return { MORE_DICTIONARY };
+})();
+
+/* ===== funkin-studio/js/services/i18nPhrases.js ===== */
+const __m6 = (() => {
+/* 実行中に出るメッセージ（say など）の英訳。数字・名前が入る文は、日本語の一部分ずつ置き換える（i18n.js が使う） */
+const PHRASES = [
+  [new RegExp("読み込んだ\\ mod\\ に\\ ([^\\n]*?)\\ が見つかりません", "g"), "the loaded mod has no $1"],
+  [new RegExp("画像\\(PNG\\)", "g"), "image (PNG)"],
+  [new RegExp("読み込みに失敗しました（([^\\n]*?)）", "g"), "failed to load ($1)"],
+  [new RegExp("読み込んだ\\ mod\\ に音声が見つかりません（funkin\\.assets\\ にもありません）", "g"), "no audio in the loaded mod (and none in funkin.assets either)"],
+  [new RegExp("音声を読み込めません（([^\\n]*?)）", "g"), "cannot load the audio ($1)"],
+  [new RegExp("WebGL\\ が使えないため、シェーダー（フィルター）は無効です", "g"), "WebGL is unavailable, so shaders (filters) are disabled"],
+  [new RegExp("標準ノートスタイル「([^\\n]*?)」を\\ funkin\\.assets\\ から取得できませんでした:", "g"), "Could not fetch the default note style \"$1\" from funkin.assets:"],
+  [new RegExp("funkin\\.assets\\ から取得できませんでした:", "g"), "Could not fetch from funkin.assets:"],
+  [new RegExp("ℹ\\ funkin\\.assets（本体アセット）から\\ ([^\\n]*?)\\ 個のファイルを取得して使っています（mod\\ に無かったもの）", "g"), "ℹ Fetched and using $1 file(s) from funkin.assets (base-game assets that the mod lacks)"],
+  [new RegExp("読み込んだ\\ mod\\ にキャラクターがありません（null\\ を返しました）", "g"), "the loaded mod has no such character (returned null)"],
+  [new RegExp("画像「([^\\n]*?)」が見つかりません（FunkinTiledSprite）", "g"), "Image \"$1\" not found (FunkinTiledSprite)"],
+  [new RegExp("ステージ「([^\\n]*?)」のJSONを読めません:", "g"), "Cannot read the JSON of stage \"$1\":"],
+  [new RegExp("ステージ「([^\\n]*?)」が読み込んだ\\ mod\\ の中に見つかりません（ベースゲームのステージなどは含まれません）。仮の背景で動かします。", "g"), "Stage \"$1\" was not found in the loaded mod (base-game stages are not included). Running with a placeholder background."],
+  [new RegExp("この曲にはステージが指定されていません（metadata\\ の\\ playData\\.stage）。仮の背景で動かします。", "g"), "This song has no stage set (playData.stage in metadata). Running with a placeholder background."],
+  [new RegExp("prop「([^\\n]*?)」のアトラスが見つかりません（([^\\n]*?)）", "g"), "Atlas for prop \"$1\" not found ($2)"],
+  [new RegExp("画像「([^\\n]*?)」が見つかりません（ベースゲームの画像などは含まれません）", "g"), "Image \"$1\" not found (base-game images are not included)"],
+  [new RegExp("アトラス「([^\\n]*?)」が見つかりません（([^\\n]*?)）", "g"), "atlas \"$1\" not found ($2)"],
+  [new RegExp("キャラクター「([^\\n]*?)」を読み込めません:", "g"), "Cannot load character \"$1\":"],
+  [new RegExp("イベント\\ ([^\\n]*?):\\ target「([^\\n]*?)」が見つかりません", "g"), "Event $1: target \"$2\" not found"],
+  [new RegExp("シェーダー（キャラ\\ ([^\\n]*?)）:", "g"), "Shader (character $1):"],
+  [new RegExp("の描画に失敗:", "g"), "failed to draw:"],
+  [new RegExp("シェーダー（([^\\n]*?)）:", "g"), "Shader ($1):"],
+  [new RegExp("現在のAnimateAtlasを前回の作業で置き換えますか？", "g"), "Replace the current AnimateAtlas with the last session?"],
+  [new RegExp("ローカル復元データを削除しますか？", "g"), "Delete the local recovery data?"],
+  [new RegExp("旧形式の編集は専用パネルから行ってください。", "g"), "Use the legacy editor panel for editing."],
+  [new RegExp("読み込み成功", "g"), "Loaded successfully"],
+  [new RegExp("画像:", "g"), "Image:"],
+  [new RegExp("シンボル:", "g"), "Symbols:"],
+  [new RegExp("読み込みエラー:", "g"), "Load error:"],
+  [new RegExp("プレビューの中心を現在のフレームで固定しました。パーツの座標は変更されません。", "g"), "The preview center is now fixed at the current frame. Part coordinates are unchanged."],
+  [new RegExp("参照先のSymbolが見つかりません:", "g"), "Referenced symbol not found:"],
+  [new RegExp("編集するレイヤーを選択してください。", "g"), "Select a layer to edit."],
+  [new RegExp("この位置には削除できるキーフレームがありません。", "g"), "There is no keyframe to delete here."],
+  [new RegExp("キーフレームを削除しました。前のキーフレームの表示範囲に戻る場合があります。", "g"), "Keyframe deleted. The previous keyframe's display range may extend."],
+  [new RegExp("この位置には既にキーフレームがあります。", "g"), "There is already a keyframe here."],
+  [new RegExp("この位置に引き継げる前のキーフレームがありません。空のキーフレームを使ってください。", "g"), "There is no previous keyframe to carry over here. Use a blank keyframe."],
+  [new RegExp("延長するキーフレームがありません。", "g"), "There is no keyframe to extend."],
+  [new RegExp("このレイヤーの最後のキーフレームは、すでにタイムライン末尾まで続いています。", "g"), "This layer's last keyframe already runs to the end of the timeline."],
+  [new RegExp("回転するパーツを選択してください。", "g"), "Select a part to rotate."],
+  [new RegExp("有効な角度を入力してください。", "g"), "Enter a valid angle."],
+  [new RegExp("先にパーツを選択してください。", "g"), "Select a part first."],
+  [new RegExp("変更を適用しました。JSONを書き出して保存してください。", "g"), "Changes applied. Export the JSON to save them."],
+  [new RegExp("プレビュー上で位置を調整しました。Animation\\ JSONを保存できます。", "g"), "Position adjusted in the preview. You can save the Animation JSON."],
+  [new RegExp("これ以上その方向へ移動できません。", "g"), "Cannot move any further in that direction."],
+  [new RegExp("同一レイヤー内でこれ以上移動できません。", "g"), "Cannot move any further within the layer."],
+  [new RegExp("同一レイヤー内の要素順を変更しました。", "g"), "Changed the element order within the layer."],
+  [new RegExp("先にファイルを読み込んでください。", "g"), "Load a file first."],
+  [new RegExp("Animation\\ JSONを書き出しました。最終キーの表示期間を自動調整:", "g"), "Animation JSON exported. Last key's display length auto-adjusted:"],
+  [new RegExp("spritemap\\ JSONを書き出しました。", "g"), "spritemap JSON exported."],
+  [new RegExp("先にアトラスPNGを読み込んでください。", "g"), "Load the atlas PNG first."],
+  [new RegExp("アトラス画像を書き出しました。", "g"), "Atlas image exported."],
+  [new RegExp("複製元のシンボルを選択してください。", "g"), "Select the symbol to duplicate."],
+  [new RegExp("同じ名前のシンボルが存在します。", "g"), "A symbol with the same name already exists."],
+  [new RegExp("シンボルを複製しました:", "g"), "Symbol duplicated:"],
+  [new RegExp("メインタイムラインのレイヤーがありません。", "g"), "The main timeline has no layers."],
+  [new RegExp("配置できるシンボルがありません。", "g"), "There are no symbols to place."],
+  [new RegExp("同じアニメーション名のラベルが存在します。", "g"), "A label with the same animation name already exists."],
+  [new RegExp("そのシンボル名は見つかりません。", "g"), "That symbol name was not found."],
+  [new RegExp("メインタイムライン末尾にアニメーション「", "g"), "Added animation \""],
+  [new RegExp("削除するレイヤーを選択してください。", "g"), "Select a layer to delete."],
+  [new RegExp("レイヤーを削除しました。Undoで元に戻せます。", "g"), "Layer deleted. You can undo it."],
+  [new RegExp("タイムラインが見つかりません。", "g"), "Timeline not found."],
+  [new RegExp("同じ名前のレイヤーがあります。", "g"), "A layer with the same name exists."],
+  [new RegExp("レイヤーを追加しました。", "g"), "Layer added."],
+  [new RegExp("追加するパーツをリストから選択してください。", "g"), "Select parts to add from the list."],
+  [new RegExp("選択したスプライトが見つかりません。", "g"), "The selected sprite was not found."],
+  [new RegExp("現在のタイムラインにレイヤーがありません。", "g"), "The current timeline has no layers."],
+  [new RegExp("スプライト「", "g"), "Sprite \""],
+  [new RegExp("先にAnimation\\ JSONとAtlasを読み込んでください。", "g"), "Load the Animation JSON and Atlas first."],
+  [new RegExp("Atlas画像を選択してください。", "g"), "Select an atlas image."],
+  [new RegExp("解除する要素を先に選択してください。", "g"), "Select the element to remove first."],
+  [new RegExp("選択要素が現在のフレーム内に見つかりません。", "g"), "The selected element was not found in the current frame."],
+  [new RegExp("Atlas\\ PNGとspritemap\\ JSONを読み込んでください。", "g"), "Load the atlas PNG and spritemap JSON."],
+  [new RegExp("削除できる未使用パーツはありません。使用中のパーツは保持します。", "g"), "There are no unused parts to delete. Parts in use are kept."],
+  [new RegExp("未使用パーツ", "g"), "Unused parts"],
+  [new RegExp("一括削除エラー:", "g"), "Bulk delete error:"],
+  [new RegExp("先にAtlas\\ PNGとspritemap\\ JSONを読み込んでください。", "g"), "Load the atlas PNG and spritemap JSON first."],
+  [new RegExp("削除するスプライトを選択してください。", "g"), "Select a sprite to delete."],
+  [new RegExp("削除できません。「", "g"), "Cannot delete. \""],
+  [new RegExp("削除後も回転済みスプライトが残るため、安全な再配置に未対応です。残る回転済みパーツを処理できるまでは再構築を中止します。", "g"), "Rotated sprites would remain after deletion, and safe rearranging is not supported yet. Rebuilding is cancelled until those can be handled."],
+  [new RegExp("未使用スプライト「", "g"), "Unused sprite \""],
+  [new RegExp("スプライト削除エラー:", "g"), "Sprite delete error:"],
+  [new RegExp("先に元のPNGとspritemap\\ JSONを読み込んでください。", "g"), "Load the original PNG and spritemap JSON first."],
+  [new RegExp("追加するPNG画像を選択してください。", "g"), "Select the PNG images to add."],
+  [new RegExp("追加できるPNG画像がありませんでした。", "g"), "No PNG images could be added."],
+  [new RegExp("アトラスを再構築しました。", "g"), "Atlas rebuilt."],
+  [new RegExp("既存パーツ:", "g"), "Existing parts:"],
+  [new RegExp("追加パーツ:", "g"), "Added parts:"],
+  [new RegExp("新しいサイズ:", "g"), "New size:"],
+  [new RegExp("PNGとspritemap\\ JSONを保存しました。Animation\\ JSON内で追加パーツを使うには", "g"), "PNG and spritemap JSON saved. To use the added parts in the Animation JSON"],
+  [new RegExp("PNG追加エラー:", "g"), "PNG add error:"],
+  [new RegExp("ZIP作成エラー:", "g"), "ZIP creation error:"],
+  [new RegExp("変更されたパーツはありません。未検出:", "g"), "No parts were changed. Not found:"],
+  [new RegExp("復元完了:", "g"), "Restore complete:"],
+  [new RegExp("ZIP復元エラー:", "g"), "ZIP restore error:"],
+  [new RegExp("回転済みパーツの単体抽出は現在未対応です。誤った画像を出力しないため中止しました。", "g"), "Extracting a single rotated part is not supported yet. Cancelled so as not to output a wrong image."],
+  [new RegExp("JSON\\ を読み込めません:", "g"), "Cannot load the JSON:"],
+  [new RegExp("noteStyle\\ の\\ JSON\\ ではありません（assets\\ がありません）", "g"), "This is not a noteStyle JSON (no assets)"],
+  [new RegExp("「([^\\n]*?)」を読み込みました。画像を探しています…", "g"), "Loaded \"$1\". Looking for images…"],
+  [new RegExp("([^\\n]*?)\\ 個のファイルを追加しました。", "g"), "Added $1 file(s)."],
+  [new RegExp("新しい\\ noteStyle\\ を作りました。グループの\\ assetPath\\ と\\ prefix\\ を設定してください。", "g"), "Created a new noteStyle. Set the group's assetPath and prefix."],
+  [new RegExp("書き出しエラー:", "g"), "Export error:"],
+  [new RegExp("画像の縮小設定を変えました。すでに読み込んだ画像は、読み込み直すと反映されます。", "g"), "Changed the image downscale setting. Images already loaded are updated when you load them again."],
+  [new RegExp("AnimateAtlas\\ を読み込めませんでした:", "g"), "Could not load AnimateAtlas:"],
+  [new RegExp("読み込めませんでした:", "g"), "Could not load:"],
+  [new RegExp("「([^\\n]*?)」を読み込み、prop\\ の画像\\ ([^\\n]*?)\\ 件を\\ mod\\ パックから結び付けました。", "g"), "Loaded \"$1\" and linked $2 prop image(s) from the mod pack."],
+  [new RegExp("先に、キャラのスロット（bf\\ /\\ dad\\ /\\ gf）を選択してください。", "g"), "Select a character slot (bf / dad / gf) first."],
+  [new RegExp("([^\\n]*?)\\ 個の\\ prop\\ を追加しました", "g"), "Added $1 prop(s)"],
+  [new RegExp("を\\ ([^\\n]*?)\\ 個登録しました。PNG\\ と同時に選ぶとアニメ付き\\ prop\\ になります。", "g"), " × $1 registered. Selecting them together with a PNG makes an animated prop."],
+  [new RegExp("複製できるのは\\ prop\\ だけです。", "g"), "Only props can be duplicated."],
+  [new RegExp("に\\ ([^\\n]*?)\\ を読み込みました（基準:\\ ([^\\n]*?)）。", "g"), " loaded $1 (reference: $2)."],
+  [new RegExp("。アトラスのファイルを足してください（下の一覧を参照）。", "g"), ". Add the atlas files (see the list below)."],
+  [new RegExp("ファイルを\\ ([^\\n]*?)\\ 個追加しました", "g"), "Added $1 file(s)"],
+  [new RegExp("([^\\n]*?)\\ 個のファイルを登録しました（読み込みは必要になったときだけ）。", "g"), "Registered $1 file(s) (they are read only when needed)."],
+  [new RegExp("([^\\n]*?)\\ 個のファイルを登録し、キャラ\\ ([^\\n]*?)\\ 体・prop\\ の画像\\ ([^\\n]*?)\\ 件を結び付けました。", "g"), "Registered $1 file(s) and linked $2 character(s) and $3 prop image(s)."],
+  [new RegExp("zip\\ を開いています…", "g"), "Opening the zip…"],
+  [new RegExp("zip\\ を開けません:", "g"), "Cannot open the zip:"],
+  [new RegExp("を登録しました。", "g"), "registered."],
+  [new RegExp("フォルダ名が分からない\\ AnimateAtlas\\ は、一覧の「選択」から結び付けてください。", "g"), "For an AnimateAtlas whose folder name is unknown, link it with \"Select\" in the list."],
+  [new RegExp("登録完了:", "g"), "Registered:"],
+  [new RegExp("セット）", "g"), " sets)"],
+  [new RegExp("登録エラー:", "g"), "Registration error:"],
+  [new RegExp("character\\.json\\ を読み込んでください", "g"), "Load character.json"],
+  [new RegExp("scale\\ は\\ 0\\ より大きい値にしてください", "g"), "scale must be greater than 0"],
+  [new RegExp("キャラクター設定を適用しました。JSON保存で書き出せます。", "g"), "Character settings applied. Save the JSON to export them."],
+  [new RegExp("プレビュー描画エラー:", "g"), "Preview draw error:"],
+  [new RegExp("自動登録できませんでした:", "g"), "Could not register automatically:"],
+  [new RegExp("編集した内容があります。読み込み直すと、未保存の編集と\\ Undo\\ 履歴が消えます。続けますか？", "g"), "You have edits. Reloading discards unsaved edits and the Undo history. Continue?"],
+  [new RegExp("JSON解析完了:\\ ([^\\n]*?)\\ アニメーション、([^\\n]*?)\\ 種類のassetPath。", "g"), "JSON parsed: $1 animation(s), $2 assetPath type(s)."],
+  [new RegExp("読み込み済みの\\ mod\\ から\\ ([^\\n]*?)\\ 件のアトラスを自動登録しました。", "g"), "Automatically registered $1 atlas(es) from the loaded mod."],
+  [new RegExp("各欄から対応するファイルを登録してください。", "g"), "Register the matching files in each field."],
+  [new RegExp("JSON解析エラー:", "g"), "JSON parse error:"],
+  [new RegExp("先にcharacter\\.jsonを読み込んでください", "g"), "Load character.json first"],
+  [new RegExp("名前が空か、同名のアニメーションが存在します", "g"), "The name is empty or an animation with that name exists"],
+  [new RegExp("アニメーション「", "g"), "Animation \""],
+  [new RegExp("名前を変更するアニメーションがありません", "g"), "There is no animation to rename"],
+  [new RegExp("アニメーション名を「", "g"), "Renamed the animation to \""],
+  [new RegExp("削除するアニメーションがありません", "g"), "There is no animation to delete"],
+  [new RegExp("キャラクター名は空欄にできません", "g"), "Character name cannot be empty"],
+  [new RegExp("基本情報に変更はありません", "g"), "No changes to the basic info"],
+  [new RegExp("基本情報を適用しました。JSON保存で書き出せます。", "g"), "Basic info applied. Save the JSON to export it."],
+  [new RegExp("キャラクター全体のオフセットを適用しました。", "g"), "Global character offset applied."],
+  [new RegExp("frameIndices\\ は0以上の整数をカンマ区切りで入力してください", "g"), "Enter frameIndices as comma-separated integers of 0 or more"],
+  [new RegExp("設定を適用しました。JSON保存で書き出せます。", "g"), "Settings applied. Save the JSON to export them."],
+  [new RegExp("character\\.json\\ を保存しました。", "g"), "character.json saved."],
+  [new RegExp("FPS\\ ログをコピーしました", "g"), "FPS log copied"],
+  [new RegExp("ステージの読み込みで失敗しました:", "g"), "Failed to load the stage:"],
+  [new RegExp("mod\\ が読み込まれていません（ホーム画面で\\ mod\\ の\\ zip\\ /\\ フォルダを読み込むと、実際のステージとキャラが出ます）", "g"), "No mod is loaded (load a mod zip / folder on the Home screen to see the real stage and characters)"],
+  [new RegExp("本体のステージスクリプトを取得できませんでした:", "g"), "Could not fetch the base game's stage script:"],
+  [new RegExp("入力オフセットを\\ ([^\\n]*?)ms\\ にしました。もう一度遊んで、平均ズレが\\ 0\\ に近づくか確かめてください。", "g"), "Input offset set to $1ms. Play again and check that the average error gets closer to 0."],
+  [new RegExp("音声「([^\\n]*?)」を読み込めませんでした:", "g"), "Could not load audio \"$1\":"],
+  [new RegExp("読み込みました（([^\\n]*?)）。", "g"), "Loaded ($1)."],
+  [new RegExp("見つからなかったので既定で補いました:", "g"), "Not found, so defaults were used:"],
+  [new RegExp("重なったノーツを\\ ([^\\n]*?)\\ 個消しました。", "g"), "Removed $1 stacked note(s)."],
+  [new RegExp("重なったノーツはありません。", "g"), "There are no stacked notes."],
+  [new RegExp("([^\\n]*?)\\ 個をコピーしました。", "g"), "Copied $1 item(s)."],
+  [new RegExp("クリップボードが空です。", "g"), "The clipboard is empty."],
+  [new RegExp("その名前はすでにあります。", "g"), "That name already exists."],
+  [new RegExp("バリエーション「([^\\n]*?)」を追加しました（metadata\\ は\\ default\\ のコピー）。", "g"), "Added variation \"$1\" (its metadata is a copy of default)."],
+  [new RegExp("default\\ は削除できません。", "g"), "default cannot be deleted."],
+  [new RegExp("バリエーション「([^\\n]*?)」を削除しますか？（Undo\\ で戻せます）", "g"), "Delete variation \"$1\"? (You can undo it)"],
+  [new RegExp("その難易度はすでにあります。", "g"), "That difficulty already exists."],
+  [new RegExp("最後の難易度は削除できません。", "g"), "The last difficulty cannot be deleted."],
+  [new RegExp("難易度「([^\\n]*?)」のノーツを削除しますか？（Undo\\ で戻せます）", "g"), "Delete the notes of difficulty \"$1\"? (You can undo it)"],
+  [new RegExp("この位置にはすでに変更点があります。", "g"), "There is already a change here."],
+  [new RegExp("([^\\n]*?)ms（小節の頭）に変更点を追加しました。BPM\\ を書き換えてください。", "g"), "Added a change at $1ms (start of the measure). Edit the BPM."],
+  [new RegExp("イベントの名前を入れてください。", "g"), "Enter the event name."],
+  [new RegExp("value\\ を更新しました。", "g"), "value updated."],
+  [new RegExp("JSON\\ が正しくありません:", "g"), "The JSON is invalid:"],
+  [new RegExp("mod\\ からスクリプトを取り込みました（([^\\n]*?)\\ 件）:", "g"), "Imported scripts from the mod ($1):"],
+  [new RegExp("を保存しました（([^\\n]*?)\\ ファイル）。", "g"), "saved ($1 file(s))."],
+  [new RegExp("注意:\\ 公式の\\ Chart\\ Editor\\ は音声が\\ \\.ogg\\ であることを期待します:", "g"), "Note: the official Chart Editor expects the audio to be .ogg:"],
+  [new RegExp("新しい譜面を作りました。曲情報と音声を設定してください。", "g"), "Created a new chart. Set the song info and audio."],
+  [new RegExp("Inst\\ を読み込みました（([^\\n]*?)）。", "g"), "Loaded Inst ($1)."],
+  [new RegExp("Voices\\ を\\ ([^\\n]*?)\\ 本読み込みました。", "g"), "Loaded $1 Voices track(s)."],
+  [new RegExp("個の\\ prop\\ を追加しました", "g"), "prop(s) added"],
+  [new RegExp("未保存の変更があります。画面を移動しますか？", "g"), "Unsaved changes. Continue navigating?"],
+];
+
+return { PHRASES };
+})();
+
+/* ===== funkin-studio/js/services/i18n.js ===== */
+const __m7 = (() => {
 /* ============================================================
    services/i18n.js — 日本語 / English の切り替え
    ------------------------------------------------------------
@@ -1949,6 +2689,8 @@ const __m5 = (() => {
 
    目次: 1.翻訳辞書 2.数字入りの文言 3.変換の仕組み 4.I18n クラス（言語の切り替えと、画面の変化の監視）
    ============================================================ */
+const { MORE_DICTIONARY: more } = __m5;
+const { PHRASES: phrases } = __m6;
 // このファイルのトップレベルの変数(dictionary など)は、モジュールの外からは見えない（IIFE で包む必要がなくなった）
 // ============================================================
 // 1. 翻訳辞書
@@ -2171,6 +2913,26 @@ Object.assign(dictionary, {
   "ズームアウト": "Zoom out",
 });
 
+// 追加分4（v3.30.10）: 英語の欠落を埋めた分（i18nMore.js）
+Object.assign(dictionary, more);
+// 辞書の引き方: 空白（改行・連続スペース）は 1 つにそろえて比べる。HTML の改行位置で訳が外れないように
+const squash = (s) => s.replace(/\s+/g, " ").trim();
+const lookup = new Map();
+const lookupBuilt = { n: 0 };
+function find(text) {
+  const t = squash(text);
+  if (lookupBuilt.n !== Object.keys(dictionary).length) {
+    lookup.clear();
+    for (const [k, v] of Object.entries(dictionary)) lookup.set(squash(k), v);
+    lookupBuilt.n = Object.keys(dictionary).length;
+  }
+  const hit = lookup.get(t);
+  if (hit !== undefined) return hit;
+  // 「English（日本語の補足）」「English / 日本語」の形は、英語の部分だけにする（見出しのつけ方がこの形のため）
+  const m = t.match(/^([A-Za-z][A-Za-z0-9 &'.+\-]*?)\s*(?:[（(][^()（）]*[ぁ-んァ-ン一-龯][^()（）]*[）)]|\/\s*[ぁ-んァ-ン一-龯][^/]*)$/);
+  return m ? m[1].trim() : undefined;
+}
+
 // ============================================================
 // 2. 数字を含む文言の翻訳
 // ============================================================
@@ -2182,6 +2944,9 @@ const dynamicTranslations = [
   ],
   [/^✓ 登録済み$/, () => "✓ Registered"],
   [/^○ 未登録$/, () => "○ Not registered"],
+  [/^小節\s*(\d+)\s*·\s*step\s*(\d+)\s*·\s*([\d.]+)\s*BPM\s*·\s*(.+)$/, (m) => `Measure ${m[1]} · step ${m[2]} · ${m[3]} BPM · ${m[4]}`],
+  [/^(.+?)\s*ノーツ\s*(\d+)\s*・\s*イベント\s*(\d+)\s*速度\s*(.+)$/, (m) => `${m[1]}   Notes ${m[2]} · Events ${m[3]}   Speed ${m[4]}`],
+  [/^判定の瞬間の、ノーツと受け皿の中心のずれ/, (m, t) => t.replace(/判定の瞬間の、ノーツと受け皿の中心のずれ（V-Slice と同じ計算。0,0 なら重なる）/, "Offset between the note and receptor centers at the moment of the hit (same calculation as V-Slice; 0, 0 means they overlap)").replace(/ノーツ − 受け皿/g, "note − receptor")],
 ];
 
 // ============================================================
@@ -2207,18 +2972,25 @@ function localizeText(node) {
   }
   const trim = raw.trim();
   if (!trim) return;
-  let replacement = dictionary[trim];
+  let replacement = find(trim);
   if (replacement === undefined) {
+    const sq = squash(trim);
     for (const [pattern, fn] of dynamicTranslations) {
-      const match = trim.match(pattern);
+      const match = sq.match(pattern);
       if (match) {
-        replacement = fn(match);
+        replacement = fn(match, sq);
         break;
       }
     }
   }
+  // どれにも当たらない日本語の文（say() のメッセージなど）は、部分ごとの置き換えで英語にする
+  if (replacement === undefined && currentLanguage === "en" && /[ぁ-んァ-ン一-龯]/.test(trim)) {
+    let t = trim;
+    for (const [re, en] of phrases) t = t.replace(re, en);
+    if (t !== trim) replacement = t;
+  }
   const desired =
-    currentLanguage === "en" && replacement !== undefined ? raw.replace(trim, replacement) : raw;
+    currentLanguage === "en" && replacement !== undefined ? raw.replace(trim, () => replacement) : raw;
   if (node.nodeValue !== desired) node.nodeValue = desired;
 }
 // 要素の属性などを翻訳する:
@@ -2236,14 +3008,14 @@ function localizeElement(el) {
     if (!el.hasAttribute("data-original-placeholder"))
       el.setAttribute("data-original-placeholder", el.getAttribute("placeholder"));
     const orig = el.getAttribute("data-original-placeholder");
-    const desired = currentLanguage === "en" ? dictionary[orig] || orig : orig;
+    const desired = currentLanguage === "en" ? find(orig) ?? orig : orig;
     if (el.getAttribute("placeholder") !== desired) el.setAttribute("placeholder", desired);
   }
   if (el.matches?.("[title]") && /[ぁ-んァ-ン一-龯]/.test(el.getAttribute("title"))) {
     if (!el.hasAttribute("data-original-title"))
       el.setAttribute("data-original-title", el.getAttribute("title"));
     const orig = el.getAttribute("data-original-title");
-    const desired = currentLanguage === "en" ? dictionary[orig] || orig : orig;
+    const desired = currentLanguage === "en" ? find(orig) ?? orig : orig;
     if (el.getAttribute("title") !== desired) el.setAttribute("title", desired);
   }
 }
@@ -2319,7 +3091,7 @@ return { I18n };
 })();
 
 /* ===== funkin-studio/js/services/UnsavedGuard.js ===== */
-const __m6 = (() => {
+const __m8 = (() => {
 /* ============================================================
    services/UnsavedGuard.js — 「● 未保存」表示と、画面を離れるときの警告
    ------------------------------------------------------------
@@ -2435,7 +3207,7 @@ return { UnsavedGuard };
 })();
 
 /* ===== funkin-studio/js/services/Autosave.js ===== */
-const __m7 = (() => {
+const __m9 = (() => {
 /* ============================================================
    services/Autosave.js — ローカル自動保存と復元（v2.7.9）
    ------------------------------------------------------------
@@ -2721,7 +3493,7 @@ return { startAutosave };
 })();
 
 /* ===== funkin-studio/js/services/MobileFilePicker.js ===== */
-const __m8 = (() => {
+const __m10 = (() => {
 /* ============================================================
    services/MobileFilePicker.js — スマホ / タブレットでファイルが選べない問題の対策
    ------------------------------------------------------------
@@ -2782,7 +3554,7 @@ return { isImageOnlyAccept, needsRelax, startMobileFilePicker };
 })();
 
 /* ===== funkin-studio/js/core/appInfo.js ===== */
-const __m9 = (() => {
+const __m11 = (() => {
 /* ============================================================
    core/appInfo.js — アプリ名と「対応している V-Slice のバージョン」を1か所で決める
    ------------------------------------------------------------
@@ -2799,7 +3571,7 @@ return { APP_NAME, SUPPORTED_VERSIONS, GENERATED_BY };
 })();
 
 /* ===== funkin-studio/js/ui/Hud.js ===== */
-const __m10 = (() => {
+const __m12 = (() => {
 /* ============================================================
    ui/Hud.js — 画面上部のバー（Undo / Redo / Home / 形式切替 / 言語）
    ------------------------------------------------------------
@@ -2813,7 +3585,7 @@ const __m10 = (() => {
    旧コードの「if (!$("sparrowWorkspace").hidden)」のような分岐が不要になった。
    ============================================================ */
 const { htmlToElement } = __m1;
-const { SUPPORTED_VERSIONS } = __m9;
+const { SUPPORTED_VERSIONS } = __m11;
 
 const template = `
 <header id="studioHud" hidden>
@@ -2894,7 +3666,7 @@ return { Hud };
 })();
 
 /* ===== funkin-studio/js/services/funkinAssetsIndex.js ===== */
-const __m11 = (() => {
+const __m13 = (() => {
 /* ============================================================
    services/funkinAssetsIndex.js — FunkinCrew/Funkin.assets のファイルパス一覧（自動生成。手で編集しない）
    ------------------------------------------------------------
@@ -2908,7 +3680,7 @@ return { FUNKIN_ASSETS_PATHS };
 })();
 
 /* ===== funkin-studio/js/states/chart/zip.js ===== */
-const __m12 = (() => {
+const __m14 = (() => {
 /* ============================================================
    chart/zip.js — .fnfc（= ZIP）の読み書き（外部ライブラリなし）
    ------------------------------------------------------------
@@ -3082,7 +3854,7 @@ return { crc32, readZip, writeZip, openZipLazy };
 })();
 
 /* ===== funkin-studio/js/services/ModPack.js ===== */
-const __m13 = (() => {
+const __m15 = (() => {
 /* ============================================================
    services/ModPack.js — mod パック（フォルダ / zip）のファイルを「パス付き」で扱う共通部品
    ------------------------------------------------------------
@@ -3096,7 +3868,7 @@ const __m13 = (() => {
    ・originOf(): "Mod/images/…" → "mod"（どの mod / フォルダに属するか。同じ origin のファイルを優先する）
    ・LazyZipFile: zip の中の 1 ファイル。File と同じ使い方ができ、中身は読まれたときだけ取り出す
    ============================================================ */
-const { openZipLazy } = __m12;
+const { openZipLazy } = __m14;
 
 /** FNF の mod / assets 直下に来るフォルダ名。この名前が最初に出てきた所を「ルート」とみなす */
 const ANCHORS = new Set(["images", "data", "scripts", "sounds", "music", "songs", "shaders", "fonts", "videos", "preload", "shared", "gameplay", "ui"]);
@@ -3337,7 +4109,7 @@ return { relPathOf, infoOf, infoOfPath, infoOfDir, rootedOf, originOf, normAsset
 })();
 
 /* ===== funkin-studio/js/services/FunkinAssets.js ===== */
-const __m14 = (() => {
+const __m16 = (() => {
 /* ============================================================
    services/FunkinAssets.js — 本体アセット（FunkinCrew/Funkin.assets）を GitHub から取得する
    ------------------------------------------------------------
@@ -3354,8 +4126,8 @@ const __m14 = (() => {
    ・素材は Friday Night Funkin' のもの（© The Funkin' Crew Inc.）。エディタのプレビュー用で、書き出す mod の zip には含めない
    ・テスト・別のミラー用: globalThis.__FUNKIN_ASSETS = { raw: "http://…/", tree: "http://…/" }（末尾はブランチ名を足せる形）
    ============================================================ */
-const { FUNKIN_ASSETS_PATHS } = __m11;
-const { infoOfPath, normAsset, detectLayout } = __m13;
+const { FUNKIN_ASSETS_PATHS } = __m13;
+const { infoOfPath, normAsset, detectLayout } = __m15;
 
 const ORIGIN = "funkin.assets";
 const KEY_ON = "studio.remoteAssets";
@@ -3846,7 +4618,7 @@ return { ORIGIN, BRANCHES, isEnabled, setEnabled, getBranchMode, getBranch, setB
 })();
 
 /* ===== funkin-studio/js/services/uiFont.js ===== */
-const __m15 = (() => {
+const __m17 = (() => {
 /* ============================================================
    services/uiFont.js — 画面の英数字フォント（VCR OSD Mono）を funkin.assets から読み込む
    ------------------------------------------------------------
@@ -3855,7 +4627,7 @@ const __m15 = (() => {
    ・取れないとき（オフライン等）は何もしない → css の次の候補（端末の等幅フォント）がそのまま使われる。
    ・日本語など VCR に無い文字は、css 側の次の候補（端末の等幅フォント）で表示される。
    ============================================================ */
-const { getBranch } = __m14;
+const { getBranch } = __m16;
 
 const FAMILY = "FNF VCR";
 const FILES = {
@@ -3887,7 +4659,7 @@ return { loadUiFont };
 })();
 
 /* ===== funkin-studio/js/services/Workspace.js ===== */
-const __m16 = (() => {
+const __m18 = (() => {
 /* ============================================================
    services/Workspace.js — 全エディタで共有する「読み込み済み mod のファイルの山」
    ------------------------------------------------------------
@@ -3899,8 +4671,8 @@ const __m16 = (() => {
    ・toFile(f)    … 既存の <input type=file> ベースの処理へ渡すための、通常の File への変換
    ・atlasFor(assetPath, origin) … キャラ/prop 用の { png, def, anim } を探す
    ============================================================ */
-const { ensureFor, ORIGIN: REMOTE_ORIGIN } = __m14;
-const { openModZip, summarize, resolveAsset, infoOf, normAsset, relPathOf } = __m13;
+const { ensureFor, ORIGIN: REMOTE_ORIGIN } = __m16;
+const { openModZip, summarize, resolveAsset, infoOf, normAsset, relPathOf } = __m15;
 
 class Workspace {
   constructor(app) {
@@ -4018,7 +4790,7 @@ return { Workspace };
 })();
 
 /* ===== funkin-studio/js/services/ModExport.js ===== */
-const __m17 = (() => {
+const __m19 = (() => {
 /* ============================================================
    services/ModExport.js — 各エディタの書き出しを「mod の zip ごと」にまとめる
    ------------------------------------------------------------
@@ -4029,8 +4801,8 @@ const __m17 = (() => {
    をまとめた zip をダウンロードさせる。zip の中身の場所は元の mod と同じなので、そのまま上書きして使える。
    ・queueExport … 同じ瞬間に何度も呼ばれる（png + json など）ものを 1 つの zip にまとめる
    ============================================================ */
-const { crc32 } = __m12;
-const { relPathOf, infoOf } = __m13;
+const { crc32 } = __m14;
+const { relPathOf, infoOf } = __m15;
 
 const KEY = "studio.exportWholeMod";
 const getIncludeOriginal = () => {
@@ -4162,7 +4934,7 @@ return { getIncludeOriginal, setIncludeOriginal, exportMod, queueExport };
 })();
 
 /* ===== funkin-studio/js/states/HomeState.js ===== */
-const __m18 = (() => {
+const __m20 = (() => {
 /* ============================================================
    states/HomeState.js — ホーム画面（最初に出る画面）
    ------------------------------------------------------------
@@ -4171,8 +4943,8 @@ const __m18 = (() => {
      ① static id / template を決める
      ② create() でボタンを配線する
    ============================================================ */
-const { getIncludeOriginal, setIncludeOriginal } = __m17;
-const { isEnabled: isRemoteOn, setEnabled: setRemoteOn, refreshIndex, BRANCHES, getBranchMode, setBranch, reset: resetRemote } = __m14;
+const { getIncludeOriginal, setIncludeOriginal } = __m19;
+const { isEnabled: isRemoteOn, setEnabled: setRemoteOn, refreshIndex, BRANCHES, getBranchMode, setBranch, reset: resetRemote } = __m16;
 const { State } = __m2;
 
 class HomeState extends State {
@@ -4180,7 +4952,15 @@ class HomeState extends State {
   static template = `
     <div id="studioHome" role="dialog" aria-modal="true">
       <div class="welcome-inner">
-        <h1>Funkin' Modding Hub</h1>
+        <div class="homeTitleRow">
+          <h1>Funkin' Modding Hub</h1>
+          <div class="homeLang">
+            <button id="homeLangBtn" type="button" aria-label="Language" aria-haspopup="true">🌐 JA</button>
+            <div id="homeLangMenu" hidden>
+              <button type="button" data-lang="ja">日本語</button><button type="button" data-lang="en">English</button>
+            </div>
+          </div>
+        </div>
         <p class="tiny">今日は、何をしよう。</p>
         <div class="render-choices">
           <button id="homeAnimate" class="render-choice">
@@ -4213,6 +4993,25 @@ class HomeState extends State {
     </div>`;
 
   create() {
+    // 言語切り替え（ホームでは共通の HUD が隠れているので、ここにも置く。切り替えは app.i18n に任せる）
+    const langBtn = this.root.querySelector("#homeLangBtn"),
+      langMenu = this.root.querySelector("#homeLangMenu");
+    const showLang = (lang) => (langBtn.textContent = "🌐 " + (lang === "en" ? "EN" : "JA"));
+    showLang(this.app.i18n.lang);
+    langBtn.onclick = (e) => {
+      e.stopPropagation();
+      langMenu.hidden = !langMenu.hidden;
+    };
+    langMenu.querySelectorAll("button").forEach((b) => (b.onclick = () => this.app.i18n.setLanguage(b.dataset.lang)));
+    this.addDisposer(
+      this.app.events.on("language-changed", (lang) => {
+        showLang(lang);
+        langMenu.hidden = true;
+      }),
+    );
+    this.listen(document, "pointerdown", (e) => {
+      if (!langMenu.hidden && !e.target.closest(".homeLang")) langMenu.hidden = true;
+    });
     this.goOnClick("#homeAnimate", "renderMenu");
     this.goOnClick("#homeFunkin", "funkinMenu");
     this.goOnClick("#homeOther", "otherMenu");
@@ -4272,7 +5071,7 @@ return { HomeState };
 })();
 
 /* ===== funkin-studio/js/states/RenderMenuState.js ===== */
-const __m19 = (() => {
+const __m21 = (() => {
 /* ============================================================
    states/RenderMenuState.js — アトラス形式の選択（AnimateAtlas / Sparrow）
    ============================================================ */
@@ -4313,7 +5112,7 @@ return { RenderMenuState };
 })();
 
 /* ===== funkin-studio/js/states/FunkinMenuState.js ===== */
-const __m20 = (() => {
+const __m22 = (() => {
 /* ============================================================
    states/FunkinMenuState.js — Funkin' Editor のツール選択
    ============================================================ */
@@ -4361,7 +5160,7 @@ return { FunkinMenuState };
 })();
 
 /* ===== funkin-studio/js/states/OtherMenuState.js ===== */
-const __m21 = (() => {
+const __m23 = (() => {
 /* ============================================================
    states/OtherMenuState.js — その他（コミュニティ / クレジット）
    ============================================================ */
@@ -4402,7 +5201,7 @@ return { OtherMenuState };
 })();
 
 /* ===== funkin-studio/js/data/contributors.js ===== */
-const __m22 = (() => {
+const __m24 = (() => {
 /*
  * Contributors: Add a new object to the array to publish a new credit.
  * image: optional image URL or local file path relative to the repository root.
@@ -4455,7 +5254,7 @@ return { CONTRIBUTORS };
 })();
 
 /* ===== funkin-studio/js/states/ContributorsState.js ===== */
-const __m23 = (() => {
+const __m25 = (() => {
 /* ============================================================
    states/ContributorsState.js — クレジット一覧
    ------------------------------------------------------------
@@ -4464,7 +5263,7 @@ const __m23 = (() => {
    言語が切り替わったら作り直す（app.events の "language-changed"）。
    ============================================================ */
 const { State } = __m2;
-const { CONTRIBUTORS } = __m22;
+const { CONTRIBUTORS } = __m24;
 
 // http/https のリンクだけ許可する（javascript: などを防ぐ）
 function safeUrl(url) {
@@ -4573,7 +5372,7 @@ return { ContributorsState };
 })();
 
 /* ===== funkin-studio/js/ui/ModPicker.js ===== */
-const __m24 = (() => {
+const __m26 = (() => {
 /* ============================================================
    ui/ModPicker.js — 各エディタに置く「読み込み済みの mod から選ぶ」欄
    ------------------------------------------------------------
@@ -4582,7 +5381,7 @@ const __m24 = (() => {
    → エディタ側のロジックは変えずに、全エディタでアセットを共有できる。
    使い方: mountModPicker(state, hostEl, { title, list(ws) → [{label, files:{inputId: File}}], run(): 読み込みボタンを押す関数 })
    ============================================================ */
-const { infoOf } = __m13;
+const { infoOf } = __m15;
 
 function mountModPicker(state, host, spec) {
   const ws = state.app.workspace;
@@ -4642,11 +5441,11 @@ return { mountModPicker };
 })();
 
 /* ===== funkin-studio/js/ui/modLists.js ===== */
-const __m25 = (() => {
+const __m27 = (() => {
 /* ============================================================
    ui/modLists.js — 各エディタの「mod から選ぶ」一覧の作り方（種類ごと）
    ============================================================ */
-const { infoOf } = __m13;
+const { infoOf } = __m15;
 
 const label = (i) => (i.origin ? i.origin + " / " : "") + i.noExt;
 
@@ -4705,7 +5504,7 @@ return { sparrowList, animateList, characterList, songList };
 })();
 
 /* ===== funkin-studio/js/states/EditorState.js ===== */
-const __m26 = (() => {
+const __m28 = (() => {
 /* ============================================================
    states/EditorState.js — 3つのエディタ共通の親クラス（State → EditorState → 各エディタ）
    ------------------------------------------------------------
@@ -4732,7 +5531,7 @@ return { EditorState };
 })();
 
 /* ===== funkin-studio/js/states/animate/template.js ===== */
-const __m27 = (() => {
+const __m29 = (() => {
 /* ============================================================
    animate/template.js — animate 画面の HTML
    ------------------------------------------------------------
@@ -5405,8 +6204,8 @@ return { template };
 })();
 
 /* ===== funkin-studio/js/states/animate/editor.js ===== */
-const __m28 = (() => {
-const { queueExport } = __m17;
+const __m30 = (() => {
+const { queueExport } = __m19;
 /* ============================================================
    states/animate/editor.js — Animate Editor（AnimateAtlas）本体のロジック
    ------------------------------------------------------------
@@ -8480,7 +9279,7 @@ return { mountAnimateEditor };
 })();
 
 /* ===== funkin-studio/js/states/animate/partsPanel.js ===== */
-const __m29 = (() => {
+const __m31 = (() => {
 /* ============================================================
    states/animate/partsPanel.js — パーツ管理パネル（Animate 画面の下の折りたたみパネル）
    ------------------------------------------------------------
@@ -8559,7 +9358,7 @@ return { mountPartsPanel };
 })();
 
 /* ===== funkin-studio/js/states/AnimateEditorState.js ===== */
-const __m30 = (() => {
+const __m32 = (() => {
 /* ============================================================
    states/AnimateEditorState.js — Animate Editor（AnimateAtlas）の画面
    ------------------------------------------------------------
@@ -8567,12 +9366,12 @@ const __m30 = (() => {
    persistent（隠れても破棄しない）・hud（HUD を出す）・未保存の確認は、親の EditorState から引き継いでいる。
    隠れるときは onHide、戻ってくると onShow が呼ばれる。
    ============================================================ */
-const { mountModPicker } = __m24;
-const { animateList } = __m25;
-const { EditorState } = __m26;
-const { template } = __m27;
-const { mountAnimateEditor } = __m28;
-const { mountPartsPanel } = __m29;
+const { mountModPicker } = __m26;
+const { animateList } = __m27;
+const { EditorState } = __m28;
+const { template } = __m29;
+const { mountAnimateEditor } = __m30;
+const { mountPartsPanel } = __m31;
 
 class AnimateEditorState extends EditorState {
   static id = "animate";
@@ -8606,7 +9405,7 @@ return { AnimateEditorState };
 })();
 
 /* ===== funkin-studio/js/states/sparrow/template.js ===== */
-const __m31 = (() => {
+const __m33 = (() => {
 /* ============================================================
    sparrow/template.js — sparrow 画面の HTML
    ------------------------------------------------------------
@@ -8805,8 +9604,8 @@ return { template };
 })();
 
 /* ===== funkin-studio/js/states/sparrow/editor.js ===== */
-const __m32 = (() => {
-const { queueExport } = __m17;
+const __m34 = (() => {
+const { queueExport } = __m19;
 /* ============================================================
    states/sparrow/editor.js — Sparrow Editor（Sparrow形式のアトラス: XML + PNG の編集）のロジック
    ------------------------------------------------------------
@@ -9417,17 +10216,17 @@ return { mountSparrowEditor };
 })();
 
 /* ===== funkin-studio/js/states/SparrowEditorState.js ===== */
-const __m33 = (() => {
+const __m35 = (() => {
 /* ============================================================
    states/SparrowEditorState.js — Sparrow Editor の画面
    ------------------------------------------------------------
    構造は AnimateEditorState と同じ（入れ物 + editor.js のロジック + template.js の HTML）。
    ============================================================ */
-const { mountModPicker } = __m24;
-const { sparrowList } = __m25;
-const { EditorState } = __m26;
-const { template } = __m31;
-const { mountSparrowEditor } = __m32;
+const { mountModPicker } = __m26;
+const { sparrowList } = __m27;
+const { EditorState } = __m28;
+const { template } = __m33;
+const { mountSparrowEditor } = __m34;
 
 class SparrowEditorState extends EditorState {
   static id = "sparrow";
@@ -9457,7 +10256,7 @@ return { SparrowEditorState };
 })();
 
 /* ===== funkin-studio/js/states/character/template.js ===== */
-const __m34 = (() => {
+const __m36 = (() => {
 /* ============================================================
    character/template.js — character 画面の HTML
    ------------------------------------------------------------
@@ -9734,7 +10533,7 @@ return { template };
 })();
 
 /* ===== funkin-studio/js/ui/Viewport.js ===== */
-const __m35 = (() => {
+const __m37 = (() => {
 /* ============================================================
    ui/Viewport.js — 画面いっぱいの「スクロール(パン)＆ズームできるプレビュー」
    ------------------------------------------------------------
@@ -9985,7 +10784,7 @@ return { isTypingTarget, isTextEntry, Viewport };
 })();
 
 /* ===== funkin-studio/js/ui/HudPanels.js ===== */
-const __m36 = (() => {
+const __m38 = (() => {
 /* ============================================================
    ui/HudPanels.js — 画面の上に重ねる「Hud パネル」の表示 / 非表示を管理する
    ------------------------------------------------------------
@@ -10109,7 +10908,7 @@ return { HudPanels };
 })();
 
 /* ===== funkin-studio/js/ui/FnfShell.js ===== */
-const __m37 = (() => {
+const __m39 = (() => {
 /* ============================================================
    ui/FnfShell.js — FNF 本体のエディタ（V-Slice の Chart / Stage Editor）風の画面枠
    ------------------------------------------------------------
@@ -10236,7 +11035,29 @@ class FnfShell {
       m.drop.hidden = m !== menu;
       m.btn.classList.toggle("on", m === menu);
     }
-    if (menu) this.syncChecks();
+    if (menu) {
+      this.syncChecks();
+      this.placeDrop(menu);
+    }
+  }
+  /**
+   * 狭い画面（スマホ）: メニューバーは横スクロールで、overflow に切られるとドロップダウンが見えなくなる。
+   * position: fixed にして、ボタンの下・画面内に収まる位置へ置く（PC 幅では従来の absolute のまま）
+   */
+  placeDrop(menu) {
+    const d = menu.drop;
+    if (innerWidth > 700) {
+      d.style.cssText = "";
+      return;
+    }
+    const r = menu.btn.getBoundingClientRect();
+    const w = Math.min(d.offsetWidth || 240, innerWidth - 8);
+    d.style.position = "fixed";
+    d.style.top = r.bottom + "px";
+    d.style.left = Math.max(4, Math.min(r.left, innerWidth - w - 4)) + "px";
+    d.style.maxWidth = innerWidth - 8 + "px";
+    d.style.maxHeight = Math.max(120, innerHeight - r.bottom - 8) + "px";
+    d.style.overflowY = "auto";
   }
   /** ✓ の表示を、パネルの開閉・各項目の check() に合わせる */
   syncChecks() {
@@ -10343,7 +11164,7 @@ return { FnfShell };
 })();
 
 /* ===== funkin-studio/js/states/stage/sparrowAtlas.js ===== */
-const __m38 = (() => {
+const __m40 = (() => {
 /* ============================================================
    stage/sparrowAtlas.js — Sparrow アトラス（PNG + XML）の読み込みと切り出し描画
    ------------------------------------------------------------
@@ -10510,7 +11331,7 @@ return { getImageCap, setImageCap, loadImage, parseSparrowXml, parsePackerText, 
 })();
 
 /* ===== funkin-studio/js/states/stage/atlas.js ===== */
-const __m39 = (() => {
+const __m41 = (() => {
 /* ============================================================
    stage/atlas.js — 絵の形式ごとの違いを「フレーム」にそろえる（Sparrow / Packer / AnimateAtlas）
    ------------------------------------------------------------
@@ -10532,8 +11353,8 @@ const __m39 = (() => {
           MultiSparrowCharacter / MultiAnimateAtlasCharacter（アニメごとの assetPath と renderType）
    ※ AnimateAtlas の描画ロジックは Character Editor（states/character/editor.js）と同じ。あちらは触らない方針のため重複している。
    ============================================================ */
-const { loadImage, parseSparrowXml, parsePackerText, sparrowSequenceOf, paintSparrow } = __m38;
-const { rankFiles, topTies, assetNote, infoOf, infoOfDir, scorePath, originOf } = __m13;
+const { loadImage, parseSparrowXml, parsePackerText, sparrowSequenceOf, paintSparrow } = __m40;
+const { rankFiles, topTies, assetNote, infoOf, infoOfDir, scorePath, originOf } = __m15;
 
 // ============================================================
 // 1. Sparrow / Packer（切り出す形式）
@@ -10667,6 +11488,219 @@ function legacyDuration(timeline) {
   return Math.max(1, ...(timeline?.LAYERS || []).flatMap((l) => (l.Frames || []).map((f) => (Number(f.index) || 0) + Math.max(1, Number(f.duration) || 1))));
 }
 
+
+// ---- flixel-animate と同じ規則（色効果・ブレンド・シンボルのループ・レイヤー種別） ----
+const COLOR_ID = { r: 1, g: 1, b: 1, a: 1, ro: 0, go: 0, bo: 0, ao: 0 };
+/** 色効果 JSON（モダン C / レガシー color）→ { r, g, b, a, ro, go, bo, ao }（乗算 + 加算。SymbolInstance のコンストラクタの setColorTransform と同じ） */
+function parseColor(c) {
+  if (!c) return null;
+  const mode = String(c.M ?? c.mode ?? "").toLowerCase();
+  const n = (...ks) => {
+    for (const k of ks) if (c[k] !== undefined && c[k] !== null) return Number(c[k]);
+    return undefined;
+  };
+  const t = { ...COLOR_ID };
+  if (mode === "ad" || mode === "advanced") {
+    t.r = n("RM", "RedMultiplier") ?? 1;
+    t.g = n("GM", "greenMultiplier") ?? 1;
+    t.b = n("BM", "blueMultiplier") ?? 1;
+    t.a = n("AM", "alphaMultiplier") ?? 1;
+    t.ro = n("RO", "redOffset") ?? 0;
+    t.go = n("GO", "greenOffset") ?? 0;
+    t.bo = n("BO", "blueOffset") ?? 0;
+    t.ao = n("AO", "AlphaOffset") ?? 0;
+  } else if (mode === "ca" || mode === "alpha") t.a = n("AM", "alphaMultiplier") ?? 1;
+  else if (mode === "cbrt" || mode === "brightness") {
+    const br = n("BRT", "brightness") ?? 0;
+    t.r = t.g = t.b = 1 - Math.abs(br);
+    if (br > 0) t.ro = t.go = t.bo = br * 255; // 正は加算、負は乗算で暗くするだけ
+  } else if (mode === "t" || mode === "tint") {
+    const tm = n("TM", "tintMultiplier") ?? 1,
+      hex = String(c.TC ?? c.tintColor ?? "#000000").replace("#", "");
+    const v = parseInt(hex.length === 3 ? hex.replace(/./g, "$&$&") : hex, 16) || 0;
+    t.r = t.g = t.b = 1 - tm;
+    t.ro = ((v >> 16) & 255) * tm;
+    t.go = ((v >> 8) & 255) * tm;
+    t.bo = (v & 255) * tm;
+  } else return null;
+  return t;
+}
+/** own を先に、parent（上の階層）をあとに掛ける（OpenFL ColorTransform.concat と同じ）。どちらかが null なら他方 */
+function concatColor(own, parent) {
+  if (!own) return parent;
+  if (!parent) return own;
+  return {
+    r: own.r * parent.r,
+    g: own.g * parent.g,
+    b: own.b * parent.b,
+    a: own.a * parent.a,
+    ro: own.ro * parent.r + parent.ro,
+    go: own.go * parent.g + parent.go,
+    bo: own.bo * parent.b + parent.bo,
+    ao: own.ao * parent.a + parent.ao,
+  };
+}
+const BLEND_INT = ["add", "alpha", "darken", "difference", "erase", "hardlight", "invert", "layer", "lighten", "multiply", "normal", "overlay", "screen", "shader", "subtract"];
+/** ブレンド（数値 = Blend.fromInt の順 / 文字列）→ 小文字の名前。null / normal は null（= 親のものを引き継ぐ。Blend.resolve） */
+function parseBlend(b) {
+  if (b === undefined || b === null || b === "") return null;
+  const name = typeof b === "number" ? BLEND_INT[b] : String(b).toLowerCase().replace(/[\s_-]/g, "");
+  return !name || name === "normal" ? null : name;
+}
+/** canvas の globalCompositeOperation への対応（canvas に無い subtract / invert / alpha / erase は近い動きで代用） */
+const CANVAS_BLEND = { add: "lighter", multiply: "multiply", screen: "screen", darken: "darken", lighten: "lighten", difference: "difference", hardlight: "hard-light", overlay: "overlay", subtract: "difference", invert: "difference", alpha: "destination-in", erase: "destination-out", layer: "source-over", shader: "source-over" };
+const wrapIdx = (v, lo, hi) => {
+  const range = hi - lo + 1;
+  if (v < lo) v += range * Math.ceil((lo - v) / range);
+  return lo + ((v - lo) % range);
+};
+/**
+ * シンボルインスタンスが表示する子タイムラインのフレーム番号（SymbolInstance.getFrameIndex と同じ）。
+ * 戻り値 -1 は「描かない」。MovieClip / Button は swfMode が off（既定）のとき常に 0 フレーム目（Animate の表示と同じ）。
+ */
+function childFrame({ first, last, mode, type }, elapsed, len, swfMode = false) {
+  if (!swfMode && (type === "mc" || type === "b")) return 0;
+  const lastIndex = len - 1;
+  const hasLast = last > -1,
+    doWrap = hasLast && last < first;
+  const end = hasLast && !doWrap ? Math.min(last, lastIndex) : lastIndex;
+  const length = Math.max(1, end - first + 1),
+    total = doWrap ? length + last + 1 : length;
+  let fi = first + elapsed;
+  if (mode === "sf") return first;
+  if (mode === "po") fi = Math.min(fi - first, total - 1);
+  else if (doWrap) fi = (((fi - first) % total) + total) % total;
+  else return hasLast ? wrapIdx(fi, first, end) : wrapIdx(fi, 0, lastIndex);
+  if (fi < length) return first + fi;
+  return doWrap ? fi - length : -1;
+}
+const loopMode = (v) => {
+  const m = String(v ?? "LP").toLowerCase();
+  return m === "po" || m === "playonce" ? "po" : m === "sf" || m === "singleframe" ? "sf" : "lp";
+};
+const symType = (v) => {
+  const m = String(v ?? "").toLowerCase().replace(/[\s_-]/g, "");
+  return m === "mc" || m === "movieclip" ? "mc" : m === "b" || m === "button" ? "b" : "g";
+};
+const layerKind = (l, legacy) => {
+  const t = String(legacy ? l.Layer_type : l.LT ?? l.Layer_type ?? "").toLowerCase();
+  return t === "clp" || t === "clipper" ? "clipper" : t === "fld" || t === "folder" ? "folder" : "normal";
+};
+const layerName = (l) => l.LN ?? l.Layer_name;
+const layerClippedBy = (l) => l.Clpb ?? l.Clipped_by;
+/** 色を掛けた（または足した）スプライト画像を作る。同じ色は使い回す（上限つき） */
+const tintCache = new Map();
+function tintedImage(sp, c) {
+  const q = (v) => Math.round(v * 100) / 100;
+  const key = `${sp.image.src || sp.image.width}|${sp.x},${sp.y},${sp.w},${sp.h}|${q(c.r)},${q(c.g)},${q(c.b)},${Math.round(c.ro)},${Math.round(c.go)},${Math.round(c.bo)}`;
+  let cv = tintCache.get(key);
+  if (cv) return cv;
+  const k = sp.image.k || 1,
+    w = Math.max(1, Math.round(sp.w * k)),
+    h = Math.max(1, Math.round(sp.h * k));
+  cv = document.createElement("canvas");
+  cv.width = w;
+  cv.height = h;
+  const g = cv.getContext("2d", { willReadFrequently: true });
+  g.drawImage(sp.image, sp.x * k, sp.y * k, sp.w * k, sp.h * k, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h),
+    px = d.data;
+  for (let i = 0; i < px.length; i += 4) {
+    const a = px[i + 3];
+    if (!a) continue;
+    px[i] = Math.max(0, Math.min(255, px[i] * c.r + c.ro));
+    px[i + 1] = Math.max(0, Math.min(255, px[i + 1] * c.g + c.go));
+    px[i + 2] = Math.max(0, Math.min(255, px[i + 2] * c.b + c.bo));
+  }
+  g.putImageData(d, 0, 0);
+  if (tintCache.size > 300) tintCache.delete(tintCache.keys().next().value);
+  tintCache.set(key, cv);
+  return cv;
+}
+const hasRGB = (c) => c.r !== 1 || c.g !== 1 || c.b !== 1 || c.ro !== 0 || c.go !== 0 || c.bo !== 0;
+
+function opsBox(ops) {
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity;
+  const add = (sp, m) => {
+    for (const [px, py] of [[0, 0], [sp.w, 0], [0, sp.h], [sp.w, sp.h]]) {
+      const x = m[0] * px + m[2] * py + m[4],
+        y = m[1] * px + m[3] * py + m[5];
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
+    }
+  };
+  for (const op of ops) {
+    if (op.group) {
+      const a = opsBox(op.items),
+        c = opsBox(op.clip);
+      const r = a && c ? { x0: Math.max(a.x0, c.x0), y0: Math.max(a.y0, c.y0), x1: Math.min(a.x1, c.x1), y1: Math.min(a.y1, c.y1) } : a;
+      if (r && r.x1 > r.x0 && r.y1 > r.y0) (add({ w: r.x1 - r.x0, h: r.y1 - r.y0 }, [1, 0, 0, 1, r.x0, r.y0]));
+    } else add(op.sp, op.m);
+  }
+  return Number.isFinite(x0) ? { x0, y0, x1, y1 } : null;
+}
+/** マスクつきグループを 1 枚の絵に焼く（flixel-animate の Frame._bakeFrame / FilterRenderer.maskFrame と同じ考え方）。ドキュメント座標、小さければ 2 倍で焼く */
+function bakeGroup(op) {
+  if (op.baked !== undefined) return op.baked;
+  const r = opsBox(op.items),
+    c = opsBox(op.clip);
+  if (!r || !c) return (op.baked = null);
+  const x0 = Math.max(r.x0, c.x0),
+    y0 = Math.max(r.y0, c.y0),
+    x1 = Math.min(r.x1, c.x1),
+    y1 = Math.min(r.y1, c.y1);
+  if (x1 <= x0 || y1 <= y0) return (op.baked = null);
+  const sc = Math.min(2, 2048 / Math.max(x1 - x0, y1 - y0));
+  const cv = document.createElement("canvas");
+  cv.width = Math.max(1, Math.ceil((x1 - x0) * sc));
+  cv.height = Math.max(1, Math.ceil((y1 - y0) * sc));
+  const g = cv.getContext("2d");
+  const base = [sc, 0, 0, sc, -x0 * sc, -y0 * sc];
+  drawOps(g, op.items, base);
+  g.globalCompositeOperation = "destination-in"; // マスク（clipper）の不透明な部分だけ残す
+  drawOps(g, op.clip, base, true);
+  g.globalCompositeOperation = "source-over";
+  return (op.baked = { cv, x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+}
+/** ops を base 行列のもとで描く。silhouette = 色・ブレンドを無視して形（アルファ）だけ描く（マスク用） */
+function drawOps(ctx, ops, base, silhouette = false) {
+  const outerA = ctx.globalAlpha; // 呼び出し側のアルファ（スプライト全体の alpha）を壊さず掛け合わせる
+  let curBlend = "source-over",
+    curAlpha = outerA;
+  const keepOp = ctx.globalCompositeOperation;
+  for (const op of ops) {
+    if (op.group) {
+      const bk = bakeGroup(op);
+      if (!bk) continue;
+      const M = mul(base, [1, 0, 0, 1, bk.x, bk.y]);
+      ctx.setTransform(M[0], M[1], M[2], M[3], M[4], M[5]);
+      ctx.globalAlpha = outerA;
+      ctx.drawImage(bk.cv, 0, 0, bk.w, bk.h);
+      continue;
+    }
+    const { sp, m, c, b } = op;
+    if (!silhouette && c && c.a + c.ao / 255 <= 0) continue; // 完全に透明なら描かない（SymbolInstance.draw）
+    const M = mul(base, m);
+    ctx.setTransform(M[0], M[1], M[2], M[3], M[4], M[5]);
+    if (!silhouette) {
+      const bl = b ? CANVAS_BLEND[b] ?? "source-over" : keepOp;
+      if (bl !== curBlend) ctx.globalCompositeOperation = curBlend = bl;
+      const al = (c ? Math.max(0, Math.min(1, c.a + c.ao / 255)) : 1) * outerA;
+      if (al !== curAlpha) ctx.globalAlpha = curAlpha = al;
+    }
+    const k = sp.image.k || 1;
+    if (!silhouette && c && hasRGB(c)) ctx.drawImage(tintedImage(sp, c), 0, 0, sp.w, sp.h);
+    else ctx.drawImage(sp.image, sp.x * k, sp.y * k, sp.w * k, sp.h * k, 0, 0, sp.w, sp.h);
+  }
+  ctx.globalAlpha = outerA;
+  ctx.globalCompositeOperation = keepOp;
+}
+
 class AnimateFrame {
   /** spec: モダン { symbol: "__MAIN__" | シンボル名, atlasFrame } / レガシー { legacyName, atlasFrame } */
   constructor(atlas, spec) {
@@ -10680,29 +11714,16 @@ class AnimateFrame {
   get list() {
     if (!this._list) {
       const out = [];
-      this.atlas.traverse(this.spec, (sp, m) => out.push({ sp, m }));
+      this.atlas.traverse(this.spec, (op) => out.push(op));
       this._list = out;
     }
     return this._list;
   }
-  /** 枠（描画した全スプライトを囲む四角）。初回だけ計算してキャッシュする */
+  /** 枠（描いた全スプライトを囲む四角。マスクつきのグループは、マスクとの重なりだけ）。初回だけ計算してキャッシュする */
   get box() {
     if (!this._box) {
-      let x0 = Infinity,
-        y0 = Infinity,
-        x1 = -Infinity,
-        y1 = -Infinity;
-      for (const { sp, m } of this.list) {
-        for (const [px, py] of [[0, 0], [sp.w, 0], [0, sp.h], [sp.w, sp.h]]) {
-          const x = m[0] * px + m[2] * py + m[4],
-            y = m[1] * px + m[3] * py + m[5];
-          x0 = Math.min(x0, x);
-          y0 = Math.min(y0, y);
-          x1 = Math.max(x1, x);
-          y1 = Math.max(y1, y);
-        }
-      }
-      this._box = Number.isFinite(x0) ? { x: x0, y: y0, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0) } : { x: 0, y: 0, w: 1, h: 1 };
+      const r = opsBox(this.list);
+      this._box = r ? { x: r.x0, y: r.y0, w: Math.max(1, r.x1 - r.x0), h: Math.max(1, r.y1 - r.y0) } : { x: 0, y: 0, w: 1, h: 1 };
     }
     return this._box;
   }
@@ -10729,12 +11750,26 @@ class AnimateFrame {
     // 今の変換を1回だけ控えて、スプライトごとに setTransform（= 控えた変換 × 原点 × そのスプライトの行列）で描く
     const t = ctx.getTransform();
     const base = mul([t.a, t.b, t.c, t.d, t.e, t.f], [1, 0, 0, 1, ox, oy]);
-    for (const { sp, m } of this.list) {
-      const M = mul(base, m);
+    // useRenderTexture 相当: スプライト全体のアルファが 1 未満（または atlas.useRenderTexture）のときは、いったん 1 枚に描いてから
+    // 全体に 1 回だけアルファをかける（パーツごとに薄くすると、重なった部分が濃く見える。flixel-animate の renderTexture と同じ結果）
+    if ((ctx.globalAlpha < 1 || this.atlas.useRenderTexture) && this.list.length > 1) {
+      const b = this.box,
+        sx = Math.hypot(t.a, t.b) || 1,
+        sy = Math.hypot(t.c, t.d) || 1;
+      const sc = Math.min(1, 4096 / Math.max(b.w * sx, b.h * sy));
+      const cv = (this._rt ||= document.createElement("canvas"));
+      cv.width = Math.max(1, Math.ceil(b.w * sx * sc));
+      cv.height = Math.max(1, Math.ceil(b.h * sy * sc));
+      const g = cv.getContext("2d");
+      g.clearRect(0, 0, cv.width, cv.height);
+      drawOps(g, this.list, [sx * sc, 0, 0, sy * sc, -b.x * sx * sc, -b.y * sy * sc]);
+      const M = mul(base, [1, 0, 0, 1, b.x, b.y]);
       ctx.setTransform(M[0], M[1], M[2], M[3], M[4], M[5]);
-      const k = sp.image.k || 1;
-      ctx.drawImage(sp.image, sp.x * k, sp.y * k, sp.w * k, sp.h * k, 0, 0, sp.w, sp.h);
+      ctx.drawImage(cv, 0, 0, b.w, b.h);
+      ctx.setTransform(t);
+      return;
     }
+    drawOps(ctx, this.list, base);
     ctx.setTransform(t);
   }
 }
@@ -10760,78 +11795,114 @@ class AnimateAtlas {
     if (!this.legacy && !animation?.AN) throw Error("Animation.json の形式が分かりません（AN / ANIMATION がありません）");
   }
 
-  // ---- タイムラインの走査（描かずに、スプライトと行列を emit に渡す） ----
+  // ---- タイムラインの走査（描かずに、{sp, m, c, b} の列と、マスクつきグループ {group, items, clip} を emit に渡す） ----
   traverse(spec, emit) {
+    const ctx = { swf: !!this.swfMode };
     if (this.legacy) {
       const root = this.animation.ANIMATION,
         sym = (this.animation.SYMBOL_DICTIONARY?.Symbols || []).find((s) => s.SYMBOL_name === spec.legacyName);
       const tl = root?.SYMBOL_name === spec.legacyName ? root.TIMELINE : sym?.TIMELINE;
-      if (tl) this._legacy(tl, spec.atlasFrame, IDENT, 0, emit);
-    } else this._modern(spec.symbol, spec.atlasFrame, IDENT, 0, emit);
+      if (tl) this._legacy(tl, spec.atlasFrame, IDENT, null, null, 0, emit, ctx);
+    } else this._modern(spec.symbol, spec.atlasFrame, IDENT, null, null, 0, emit, ctx);
   }
-  _put(sp, m, emit) {
-    if (sp) emit(sp, sp.rotated ? mul(m, ROT(sp.w)) : m);
+  _put(sp, m, c, b, emit) {
+    if (sp) emit({ sp, m: sp.rotated ? mul(m, ROT(sp.w)) : m, c, b });
   }
   _symbol(name) {
     // シンボルは数百個あることがあり、毎回の線形探索は遅いので、名前 → シンボルの表を1回だけ作る
     if (!this._symMap) this._symMap = new Map((this.animation.SD?.S || []).map((x) => [x.SN, x]));
     return this._symMap.get(name);
   }
-  _modern(name, fr, m, depth, emit) {
+  /**
+   * レイヤー列（下から上の順）を処理する共通部分。
+   * Clipper レイヤー（マスク）は描かず、Clipped_by でそれを指すレイヤーを「マスクで切り抜いたグループ」にする。Folder は飛ばす（flixel-animate の Layer と同じ）
+   */
+  _layers(layers, legacy, drawLayer, emit) {
+    const kind = (l) => layerKind(l, legacy);
+    const byName = new Map();
+    for (const l of layers) if (kind(l) === "clipper") byName.set(layerName(l), l);
+    for (let li = layers.length - 1; li >= 0; li--) {
+      const l = layers[li],
+        k = kind(l);
+      if (k !== "normal") continue;
+      const maskName = layerClippedBy(l),
+        mask = maskName !== undefined && maskName !== null ? byName.get(maskName) : null;
+      if (!mask) {
+        drawLayer(l, emit);
+        continue;
+      }
+      const items = [],
+        clip = [];
+      drawLayer(l, (o) => items.push(o));
+      drawLayer(mask, (o) => clip.push(o));
+      if (items.length && clip.length) emit({ group: true, items, clip });
+    }
+  }
+  _modern(name, fr, m, pc, pb, depth, emit, ctx) {
     if (depth > 20) return;
     const sym = name === "__MAIN__" ? null : this._symbol(name);
     if (name !== "__MAIN__" && !sym) return;
     const layers = (sym ? sym.TL?.L : this.animation.AN?.TL?.L) || [];
-    for (let li = layers.length - 1; li >= 0; li--) {
+    this._layers(layers, false, (layer, out) => {
       let f = null;
-      for (const k of layers[li].FR || []) {
+      for (const k of layer.FR || []) {
         const i = Number(k.I) || 0;
         if (i <= fr && fr < i + Math.max(1, Number(k.DU) || 1) && (!f || i > Number(f.I))) f = k;
       }
-      if (!f) continue;
+      if (!f) return;
       for (const e of f.E || []) {
         const o = e.SI || e.ASI;
         if (!o) continue;
         const local = o.MX || (o.M3D?.length === 16 ? [o.M3D[0], o.M3D[1], o.M3D[4], o.M3D[5], o.M3D[12], o.M3D[13]] : null) || IDENT;
         const M = mul(m, local);
-        if (e.ASI) this._put(this.sprites.get(String(o.N)), M, emit);
+        const c = concatColor(e.SI ? parseColor(o.C) : null, pc),
+          b = parseBlend(o.B) ?? pb;
+        if (e.ASI) this._put(this.sprites.get(String(o.N)), M, c, b, out);
         else {
           const child = this._symbol(o.SN);
           if (!child) continue;
           const len = Math.max(1, timelineLength(child.TL?.L || []));
-          const first = Math.max(0, Number(o.FF) || 0),
-            elapsed = Math.max(0, fr - (Number(f.I) || 0));
-          const mode = String(o.LP || "LP").toUpperCase();
-          const cf = mode.includes("SF") || mode.includes("SINGLEFRAME") ? first : mode.includes("PO") || mode.includes("PLAYONCE") ? Math.min(first + elapsed, len - 1) : (first + elapsed) % len;
-          this._modern(o.SN, cf, M, depth + 1, emit);
+          const cf = childFrame(
+            { first: Math.max(0, Number(o.FF) || 0), last: o.LF === undefined ? -1 : Number(o.LF), mode: loopMode(o.LP), type: symType(o.ST) },
+            Math.max(0, fr - (Number(f.I) || 0)),
+            len,
+            ctx.swf,
+          );
+          if (cf < 0) continue;
+          this._modern(o.SN, cf, M, c, b, depth + 1, out, ctx);
         }
       }
-    }
+    }, emit);
   }
-  _legacy(tl, t, m, depth, emit) {
+  _legacy(tl, t, m, pc, pb, depth, emit, ctx) {
     if (depth > 25) return;
     const layers = tl?.LAYERS || [];
     const mat = (x) => (x ? [Number(x.m00) || 0, Number(x.m01) || 0, Number(x.m10) || 0, Number(x.m11) || 0, Number(x.m30) || 0, Number(x.m31) || 0] : IDENT);
-    for (let li = layers.length - 1; li >= 0; li--) {
-      const f = (layers[li].Frames || []).find((k) => t >= Number(k.index) && t < Number(k.index) + Math.max(1, Number(k.duration) || 1));
-      if (!f) continue;
+    this._layers(layers, true, (layer, out) => {
+      const f = (layer.Frames || []).find((k) => t >= Number(k.index) && t < Number(k.index) + Math.max(1, Number(k.duration) || 1));
+      if (!f) return;
       for (const item of f.elements || []) {
         if (item.ATLAS_SPRITE_instance) {
           const si = item.ATLAS_SPRITE_instance;
-          this._put(this.sprites.get(String(si.name)), mul(m, mat(si.Matrix3D)), emit);
+          this._put(this.sprites.get(String(si.name)), mul(m, mat(si.Matrix3D)), pc, pb, out);
         } else if (item.SYMBOL_Instance) {
           const si = item.SYMBOL_Instance;
           const child = (this.animation.SYMBOL_DICTIONARY?.Symbols || []).find((s) => s.SYMBOL_name === si.SYMBOL_name);
           if (!child) continue;
-          const len = legacyDuration(child.TIMELINE),
-            first = Math.max(0, Number(si.firstFrame) || 0),
-            elapsed = Math.max(0, t - (Number(f.index) || 0));
-          const mode = String(si.loop || "loop").toLowerCase();
-          const cf = mode === "singleframe" ? first : mode === "playonce" ? Math.min(first + elapsed, len - 1) : (first + elapsed) % len;
-          this._legacy(child.TIMELINE, cf, mul(m, mat(si.Matrix3D)), depth + 1, emit);
+          const len = legacyDuration(child.TIMELINE);
+          const c = concatColor(parseColor(si.color), pc),
+            b = parseBlend(si.blend ?? si.B) ?? pb;
+          const cf = childFrame(
+            { first: Math.max(0, Number(si.firstFrame) || 0), last: si.lastFrame === undefined ? -1 : Number(si.lastFrame), mode: loopMode(si.loop), type: symType(si.symbolType) },
+            Math.max(0, t - (Number(f.index) || 0)),
+            len,
+            ctx.swf,
+          );
+          if (cf < 0) continue;
+          this._legacy(child.TIMELINE, cf, mul(m, mat(si.Matrix3D)), c, b, depth + 1, out, ctx);
         }
       }
-    }
+    }, emit);
   }
 
   // ---- フレーム列 ----
@@ -11069,7 +12140,7 @@ return { SpriteAtlas, AnimateAtlas, isAnimationJsonName, isSpritemapJsonName, bu
 })();
 
 /* ===== funkin-studio/js/states/character/editor.js ===== */
-const __m40 = (() => {
+const __m42 = (() => {
 /* ============================================================
    states/character/editor.js — Character Editor（V-Slice の character.json / Offset 編集）のロジック
    ------------------------------------------------------------
@@ -11103,14 +12174,14 @@ const __m40 = (() => {
    目次: 1.状態変数 2.アトラスの登録 3.基本ヘルパーと Undo/Redo 4.再生するフレーム列の決め方
          5.描画 6.読み込みとアニメの追加・改名・削除 7.再生操作 8.オフセットの編集と書き出し 9.ビューと Hud の操作
    ============================================================ */
-const { exportMod } = __m17;
-const { registryPath } = __m13;
-const { Viewport, isTextEntry } = __m35;
-const { HudPanels } = __m36;
-const { FnfShell } = __m37;
-const { parsePackerText } = __m38;
-const { AnimateAtlas } = __m39;
-const { GENERATED_BY } = __m9;
+const { exportMod } = __m19;
+const { registryPath } = __m15;
+const { Viewport, isTextEntry } = __m37;
+const { HudPanels } = __m38;
+const { FnfShell } = __m39;
+const { parsePackerText } = __m40;
+const { AnimateAtlas } = __m41;
+const { GENERATED_BY } = __m11;
 
 function mountCharacterEditor(state) {
   // ============================================================
@@ -11567,15 +12638,20 @@ function mountCharacterEditor(state) {
       setFrame(0);
       return;
     }
-    $("offX").value = a.offsets?.[0] ?? 0;
-    $("offY").value = a.offsets?.[1] ?? 0;
-    $("offFps").value = a.frameRate ?? 24;
+    // 入力中（フォーカスのある）欄は上書きしない。スマホは読み込みが遅く、アトラスの自動登録が終わった時点の refresh() が、
+    // 打ちかけの値を消してしまっていた（「プロパティを設定しようとするとリセットされる」の一因）
+    const put = (id, v) => {
+      if (document.activeElement !== $(id)) $(id).value = v;
+    };
+    put("offX", a.offsets?.[0] ?? 0);
+    put("offY", a.offsets?.[1] ?? 0);
+    put("offFps", a.frameRate ?? 24);
     $("offLoop").value = String(a.looped ?? false);
-    $("offPrefix").value = getPrefix(a);
+    put("offPrefix", getPrefix(a));
     $("offAnimType").value = ["prefix", "indices", "symbol", "frameLabel"].includes(a.animType)
       ? a.animType
       : "";
-    $("offIndices").value = indices(a)?.join(", ") ?? "";
+    put("offIndices", indices(a)?.join(", ") ?? "");
     $("offAssetInfo").textContent =
       "assetPath: " +
       (a.assetPath || doc.assetPath || "未指定") +
@@ -11971,11 +13047,16 @@ function mountCharacterEditor(state) {
       const f = $("offCharacter").files[0];
       if (!f) throw Error("character.json を選択してください");
       charOrigin = f.__origin ?? "";
+      const prevName = loadedName;
       loadedName = f.name;
       const parsed = JSON.parse(await f.text());
       if (!Array.isArray(parsed.animations)) throw Error("animations 配列が見つかりません");
+      // 編集済みの内容があるときは、うっかり再読み込みで全部消えないよう確認する（スマホはボタンを押し間違えやすい）
+      if (doc && history.length && !confirm("編集した内容があります。読み込み直すと、未保存の編集と Undo 履歴が消えます。続けますか？")) return;
       stopOffPlayback();
-      atlasRegistry.clear();
+      // 同じキャラの再読み込みなら、登録済みのアトラス画像は残す（毎回登録し直さなくてよい）
+      const sameChar = doc && prevName === f.name && doc.name === parsed.name;
+      if (!sameChar) atlasRegistry.clear();
       doc = parsed;
       image = null;
       atlas = null;
@@ -12339,18 +13420,18 @@ return { mountCharacterEditor };
 })();
 
 /* ===== funkin-studio/js/states/CharacterEditorState.js ===== */
-const __m41 = (() => {
+const __m43 = (() => {
 /* ============================================================
    states/CharacterEditorState.js — Character Editor（V-Slice の character.json / Offset 編集）の画面
    ------------------------------------------------------------
    この画面の Undo/Redo は画面内のボタン（offUndo など）で行い、HUD の Undo/Redo は使わない。
    （State に undo()/redo() を書かなければ、HUD のボタンは押せないままになる）
    ============================================================ */
-const { mountModPicker } = __m24;
-const { characterList } = __m25;
-const { EditorState } = __m26;
-const { template } = __m34;
-const { mountCharacterEditor } = __m40;
+const { mountModPicker } = __m26;
+const { characterList } = __m27;
+const { EditorState } = __m28;
+const { template } = __m36;
+const { mountCharacterEditor } = __m42;
 
 class CharacterEditorState extends EditorState {
   static id = "character";
@@ -12374,7 +13455,7 @@ return { CharacterEditorState };
 })();
 
 /* ===== funkin-studio/js/states/stage/template.js ===== */
-const __m42 = (() => {
+const __m44 = (() => {
 /* ============================================================
    stage/template.js — Stage Editor 画面の HTML
    ------------------------------------------------------------
@@ -12589,7 +13670,7 @@ return { template };
 })();
 
 /* ===== funkin-studio/js/states/stage/stageData.js ===== */
-const __m43 = (() => {
+const __m45 = (() => {
 /* ============================================================
    stage/stageData.js — V-Slice の「ステージ JSON」（StageData.hx）を扱う純粋な関数群
    ------------------------------------------------------------
@@ -12779,7 +13860,7 @@ return { STAGE_VERSION, CHAR_IDS, CHAR_LABEL, clone, round3, defaultCharacter, d
 })();
 
 /* ===== funkin-studio/js/states/stage/stageCharacter.js ===== */
-const __m44 = (() => {
+const __m46 = (() => {
 /* ============================================================
    stage/stageCharacter.js — ステージ上に「実物のキャラクター」を出すための部品
    ------------------------------------------------------------
@@ -12805,8 +13886,8 @@ const __m44 = (() => {
    ■ 左右反転: BF は !flipX、DAD / GF は flipX（Stage.addCharacter）。反転は「表示中フレーム自身の枠」の中で行う。
    ■ カメラ焦点: originalPosition + (幅/2, 高さ/2) + キャラの cameraOffsets + ステージ側の cameraOffsets
    ============================================================ */
-const { findSpriteAtlas, findAnimateAtlas } = __m39;
-const { originOf } = __m13;
+const { findSpriteAtlas, findAnimateAtlas } = __m41;
+const { originOf } = __m15;
 
 const RENDER_TYPES = ["sparrow", "packer", "multisparrow", "animateatlas", "multianimateatlas"];
 
@@ -12981,7 +14062,7 @@ return { RENDER_TYPES, atlasKindOf, referenceAnimOf, StageCharacter };
 })();
 
 /* ===== funkin-studio/js/states/stage/editor.js ===== */
-const __m45 = (() => {
+const __m47 = (() => {
 /* ============================================================
    stage/editor.js — Stage Editor（V-Slice のステージ JSON の編集）のロジック
    ------------------------------------------------------------
@@ -13002,16 +14083,16 @@ const __m45 = (() => {
    目次: 1.状態 2.画像アセット 3.履歴 4.図形の計算 5.描画 6.選択とドラッグ 7.レイヤー一覧 8.プロパティ欄
          9.ステージ全体・ファイル 10.ビューとキーボード
    ============================================================ */
-const { exportMod } = __m17;
-const { registryPath } = __m13;
-const { Viewport, isTextEntry } = __m35;
-const { HudPanels } = __m36;
-const { FnfShell } = __m37;
-const { defaultStage, normalizeStage, newProp, newRect, serializeStage, clone, round3, CHAR_IDS, CHAR_LABEL, isSolid, isAnimated, getScale, setScale, getScroll, baseName, parseColor, toRgbaCss, toHex6, blendToCanvas } = __m43;
-const { loadImage, parseSparrowXml, parsePackerText, getImageCap, setImageCap } = __m38;
-const { normAsset, infoOf, infoOfDir, setAssetNoteSink, openModZip, summarize } = __m13;
-const { SpriteAtlas, animateGroups, buildAnimateAtlas, isSpritemapPng, matchFile, relPath, findAnimateAtlas } = __m39;
-const { StageCharacter } = __m44;
+const { exportMod } = __m19;
+const { registryPath } = __m15;
+const { Viewport, isTextEntry } = __m37;
+const { HudPanels } = __m38;
+const { FnfShell } = __m39;
+const { defaultStage, normalizeStage, newProp, newRect, serializeStage, clone, round3, CHAR_IDS, CHAR_LABEL, isSolid, isAnimated, getScale, setScale, getScroll, baseName, parseColor, toRgbaCss, toHex6, blendToCanvas } = __m45;
+const { loadImage, parseSparrowXml, parsePackerText, getImageCap, setImageCap } = __m40;
+const { normAsset, infoOf, infoOfDir, setAssetNoteSink, openModZip, summarize } = __m15;
+const { SpriteAtlas, animateGroups, buildAnimateAtlas, isSpritemapPng, matchFile, relPath, findAnimateAtlas } = __m41;
+const { StageCharacter } = __m46;
 
 const SEL_COLOR = "#ffb020"; // 選択枠の色
 const PLACEHOLDER = { bf: "#4a8cff", dad: "#a15cff", gf: "#ff6fb1" }; // キャラ未読み込み時のシルエット色
@@ -14527,16 +15608,16 @@ return { mountStageEditor };
 })();
 
 /* ===== funkin-studio/js/states/StageEditorState.js ===== */
-const __m46 = (() => {
+const __m48 = (() => {
 /* ============================================================
    states/StageEditorState.js — Stage Editor（V-Slice のステージ JSON の編集）の画面
    ------------------------------------------------------------
    構造は他のエディタと同じ（入れ物 + stage/editor.js のロジック + stage/template.js の HTML）。
    Character Editor と違い、HUD の Undo / Redo ボタンをそのまま使う（undo() / redo() を持つ画面は HUD のボタンが押せる）。
    ============================================================ */
-const { EditorState } = __m26;
-const { template } = __m42;
-const { mountStageEditor } = __m45;
+const { EditorState } = __m28;
+const { template } = __m44;
+const { mountStageEditor } = __m47;
 
 class StageEditorState extends EditorState {
   static id = "stage";
@@ -14565,7 +15646,7 @@ return { StageEditorState };
 })();
 
 /* ===== funkin-studio/js/states/chart/template.js ===== */
-const __m47 = (() => {
+const __m49 = (() => {
 /* ============================================================
    chart/template.js — Chart Editor 画面の HTML
    ------------------------------------------------------------
@@ -14870,7 +15951,7 @@ return { template };
 })();
 
 /* ===== funkin-studio/js/states/chart/chartData.js ===== */
-const __m48 = (() => {
+const __m50 = (() => {
 /* ============================================================
    chart/chartData.js — Chart Editor のデータ（metadata / chart）と時間計算
    ------------------------------------------------------------
@@ -14880,7 +15961,7 @@ const __m48 = (() => {
    ・時間はすべてミリ秒(ms)で持つ。グリッドの縦位置は「step（16分音符）」で数える。
    ・ノーツ d: 0-3 = プレイヤー側, 4-7 = 相手側（getStrumlineIndex）。グリッド上は 相手=左 / プレイヤー=右 / イベント=最右。
    ============================================================ */
-const { GENERATED_BY } = __m9;
+const { GENERATED_BY } = __m11;
 
 const METADATA_VERSION = "2.2.8";
 const CHART_VERSION = "2.0.0";
@@ -15236,7 +16317,7 @@ return { METADATA_VERSION, CHART_VERSION, STRUMLINE_SIZE, STEPS_PER_BEAT, DEFAUL
 })();
 
 /* ===== funkin-studio/js/states/chart/audio.js ===== */
-const __m49 = (() => {
+const __m51 = (() => {
 /* ============================================================
    chart/audio.js — Chart Editor の音声（Inst / Voices の複数トラック）
    ------------------------------------------------------------
@@ -15400,7 +16481,7 @@ return { PEAK_MS, AudioEngine };
 })();
 
 /* ===== funkin-studio/js/states/chart/scriptEvents.js ===== */
-const __m50 = (() => {
+const __m52 = (() => {
 /* ============================================================
    chart/scriptEvents.js — HScript（.hxc）から「イベントのスキーマ」と「ノーツ kind」を読み取る
    ------------------------------------------------------------
@@ -15661,7 +16742,7 @@ return { parseHxc };
 })();
 
 /* ===== funkin-studio/js/runtime/hscript.js ===== */
-const __m51 = (() => {
+const __m53 = (() => {
 /* ============================================================
    runtime/hscript.js — HScript（Haxe のサブセット）の軽量インタプリタ
    ------------------------------------------------------------
@@ -17272,7 +18353,7 @@ return { HScriptError, HMap, isStub, makeStub, HScript };
 })();
 
 /* ===== funkin-studio/js/runtime/glpost.js ===== */
-const __m52 = (() => {
+const __m54 = (() => {
 /* ============================================================
    runtime/glpost.js — カメラの「フィルター（シェーダー）」を WebGL で掛ける後処理
    ------------------------------------------------------------
@@ -17524,7 +18605,7 @@ return { GLSL_GRAYSCALE, Prof, GLPost, Quality };
 })();
 
 /* ===== funkin-studio/js/runtime/shader.js ===== */
-const __m53 = (() => {
+const __m55 = (() => {
 /* ============================================================
    runtime/shader.js — FlxRuntimeShader（スクリプトから使う .frag シェーダー）
    ------------------------------------------------------------
@@ -17808,7 +18889,7 @@ return { glslFrom, shaderMethods, shaderInit, FlxRuntimeShader, makeAdjustColorS
 })();
 
 /* ===== funkin-studio/js/runtime/runtime.js ===== */
-const __m54 = (() => {
+const __m56 = (() => {
 /* ============================================================
    runtime/runtime.js — V-Slice の演出スクリプト（SongEvent / Module）を動かす、軽量なゲーム環境
    ------------------------------------------------------------
@@ -17820,11 +18901,11 @@ const __m54 = (() => {
    ・軽量化: ・描画は 1280×720 の仮想座標を縮尺する 2D キャンバス描画  ・シェーダーを持つカメラだけ WebGL を通す
      ・画面外 / alpha 0 のものは描かない  ・Tween は 1 本のリストを 1 回なめるだけ
    ============================================================ */
-const { findSound } = __m14;
-const { HScript, HMap, makeStub } = __m51;
-const { GLPost, GLSL_GRAYSCALE, Quality } = __m52;
-const { FlxRuntimeShader, shaderInit, shaderMethods, makeAdjustColorShader, makeRainShader, makeNativeShader, NATIVE_SHADERS, makeMosaicEffect } = __m53;
-const { loadImage, parseSparrowXml } = __m38;
+const { findSound } = __m16;
+const { HScript, HMap, makeStub } = __m53;
+const { GLPost, GLSL_GRAYSCALE, Quality } = __m54;
+const { FlxRuntimeShader, shaderInit, shaderMethods, makeAdjustColorShader, makeRainShader, makeNativeShader, NATIVE_SHADERS, makeMosaicEffect } = __m55;
+const { loadImage, parseSparrowXml } = __m40;
 
 const LAYER_MAX_W = 1280; // フィルターを掛けるカメラの絵の最大幅(px)
 const GAME_W = 1280,
@@ -19493,7 +20574,7 @@ return { GAME_W, FlxEase, easeByName, FlxColor, FlxSprite, FlxText, FlxTypedGrou
 })();
 
 /* ===== funkin-studio/js/runtime/scrollVelocity.js ===== */
-const __m55 = (() => {
+const __m57 = (() => {
 /* ============================================================
    runtime/scrollVelocity.js — ScrollVelocity イベント（V-Slice 0.9 の ScrollVelocityTimeline.hx を移植）
    ------------------------------------------------------------
@@ -19505,7 +20586,7 @@ const __m55 = (() => {
    ・stepLag / lagToVisual : スクロール速度が変わっても絵が跳ねないよう、ずれを px で持ち越す（Strumline.updateNotes）
    [出典] source/funkin/play/notes/ScrollVelocityTimeline.hx / Strumline.hx updateNotes
    ============================================================ */
-const { easeByName } = __m54;
+const { easeByName } = __m56;
 
 const SLICES = 32;
 const NORMAL = 0.0001;
@@ -19664,7 +20745,7 @@ return { ScrollVelocityTimeline, VisualClock };
 })();
 
 /* ===== funkin-studio/js/runtime/noteStyle.js ===== */
-const __m56 = (() => {
+const __m58 = (() => {
 /* ============================================================
    runtime/noteStyle.js — V-Slice のノートスキン（notestyles/*.json + PNG/XML）の読み込みと描画
    ------------------------------------------------------------
@@ -19674,9 +20755,9 @@ const __m56 = (() => {
    ・描画の大きさは「1 レーン = 112px の 720p」を基準にした倍率 k で縮尺する（プレイテストのレーン幅に合わせる）。
    ・軽量化: 画像は ImageBitmap（デコード済み）で保持し、フレーム検索は prefix ごとにキャッシュする。
    ============================================================ */
-const { loadImage, parseSparrowXml, sparrowFrames, paintSparrow } = __m38;
-const { noteStyle: noteStyleFromRemote } = __m14;
-const { infoOfPath, normAsset, scorePath, assetNote, openModZip } = __m13;
+const { loadImage, parseSparrowXml, sparrowFrames, paintSparrow } = __m40;
+const { noteStyle: noteStyleFromRemote } = __m16;
+const { infoOfPath, normAsset, scorePath, assetNote, openModZip } = __m15;
 
 const DIRS = ["left", "down", "up", "right"];
 const STRUM_INIT = -28.6; // Strumline.INITIAL_OFFSET = -0.275 * 104
@@ -20111,7 +21192,7 @@ return { framesByPrefix, NoteStyle, NoteStyleSet, drawNoteSprite };
 })();
 
 /* ===== funkin-studio/js/runtime/stageScene.js ===== */
-const __m57 = (() => {
+const __m59 = (() => {
 /* ============================================================
    runtime/stageScene.js — プレイテストの「ステージとキャラクター」
    ------------------------------------------------------------
@@ -20127,13 +21208,13 @@ const __m57 = (() => {
      ・カメラの追従の速さ（lerp 0.04 / 60fps 相当） ・4 拍ごとのズーム量(0.015)と戻り方 ・sing から idle へ戻る時刻
      ・FocusCamera の ease（CLASSIC 以外は簡易な補間）   ・反転したキャラのアニメオフセットの符号
    ============================================================ */
-const { GLPost, Quality, Prof } = __m52;
-const { findSpriteAtlas, findAnimateAtlas } = __m39;
-const { StageCharacter, atlasKindOf } = __m44;
-const { loadImage } = __m38;
-const { normalizeStage, isSolid, isAnimated, getScale, getScroll, parseColor, toRgbaCss, blendToCanvas, defaultCharacter } = __m43;
-const { originOf, infoOf } = __m13;
-const { easeByName } = __m54;
+const { GLPost, Quality, Prof } = __m54;
+const { findSpriteAtlas, findAnimateAtlas } = __m41;
+const { StageCharacter, atlasKindOf } = __m46;
+const { loadImage } = __m40;
+const { normalizeStage, isSolid, isAnimated, getScale, getScroll, parseColor, toRgbaCss, blendToCanvas, defaultCharacter } = __m45;
+const { originOf, infoOf } = __m15;
+const { easeByName } = __m56;
 
 const FRAME_W = 1280,
   FRAME_H = 720;
@@ -21412,7 +22493,7 @@ return { FRAME_W, StageScene };
 })();
 
 /* ===== funkin-studio/js/states/chart/playtest.js ===== */
-const __m58 = (() => {
+const __m60 = (() => {
 /* ============================================================
    chart/playtest.js — Chart のプレイテスト（音ズレ・譜面の難しさの確認用）
    ------------------------------------------------------------
@@ -21424,13 +22505,13 @@ const __m58 = (() => {
    ・ホールドは押し続ける必要がある（終わる 160ms 前までに離すとドロップ）。相手側ノーツは自動で叩かれる。
    ・スマホは画面タップ（プレイヤー側の4レーン）で叩ける。
    ============================================================ */
-const { Runtime, easeByName } = __m54;
-const { ScrollVelocityTimeline, VisualClock } = __m55;
-const { openModZip } = __m13;
-const { drawNoteSprite } = __m56;
-const { has: hasRemote, reset: resetRemote, refreshIndex: refreshRemoteIndex, stageScripts, noteKindScripts, ensureAtlas, fragsFor, fragKey } = __m14;
-const { StageScene } = __m57;
-const { Quality, GLPost, Prof } = __m52;
+const { Runtime, easeByName } = __m56;
+const { ScrollVelocityTimeline, VisualClock } = __m57;
+const { openModZip } = __m15;
+const { drawNoteSprite } = __m58;
+const { has: hasRemote, reset: resetRemote, refreshIndex: refreshRemoteIndex, stageScripts, noteKindScripts, ensureAtlas, fragsFor, fragKey } = __m16;
+const { StageScene } = __m59;
+const { Quality, GLPost, Prof } = __m54;
 const PIXELS_PER_MS = 0.45;
 const WIN = { sick: 45, good: 90, bad: 135, shit: 160 };
 const NOTE_COLORS = ["#c24b99", "#00ffff", "#12fa05", "#f9393f"];
@@ -22476,7 +23557,7 @@ return { createPlayTest };
 })();
 
 /* ===== funkin-studio/js/states/chart/editor.js ===== */
-const __m59 = (() => {
+const __m61 = (() => {
 /* ============================================================
    chart/editor.js — Chart Editor（V-Slice の chart.json / metadata.json 編集）のロジック
    ------------------------------------------------------------
@@ -22492,17 +23573,17 @@ const __m59 = (() => {
 
    目次: 1.状態 2.データ参照 3.履歴 4.音声と読み込み 5.描画 6.操作(ポインタ) 7.パネル 8.保存 9.再生・キーボード
    ============================================================ */
-const { exportMod } = __m17;
-const { detectLayout, songDirOf, songAudioDirOf } = __m13;
-const { isTextEntry } = __m35;
-const { HudPanels } = __m36;
-const { FnfShell } = __m37;
-const { DEFAULT_VARIATION, SNAP_QUANTS, BASE_QUANT_INDEX, STRUMLINE_SIZE, STEPS_PER_BEAT, DIR_NAMES, EVENT_SCHEMAS, eventKinds, isCustomEvent, registerEventSchema, unregisterEventSchema, eventTitle, defaultEventValue, defaultMetadata, defaultChart, normalizeMetadata, normalizeChart, serializeMetadata, serializeChart, Timing, clone, round3 } = __m48;
-const { AudioEngine, PEAK_MS } = __m49;
-const { readZip, writeZip } = __m12;
-const { parseHxc } = __m50;
-const { createPlayTest } = __m58;
-const { NoteStyleSet } = __m56;
+const { exportMod } = __m19;
+const { detectLayout, songDirOf, songAudioDirOf } = __m15;
+const { isTextEntry } = __m37;
+const { HudPanels } = __m38;
+const { FnfShell } = __m39;
+const { DEFAULT_VARIATION, SNAP_QUANTS, BASE_QUANT_INDEX, STRUMLINE_SIZE, STEPS_PER_BEAT, DIR_NAMES, EVENT_SCHEMAS, eventKinds, isCustomEvent, registerEventSchema, unregisterEventSchema, eventTitle, defaultEventValue, defaultMetadata, defaultChart, normalizeMetadata, normalizeChart, serializeMetadata, serializeChart, Timing, clone, round3 } = __m50;
+const { AudioEngine, PEAK_MS } = __m51;
+const { readZip, writeZip } = __m14;
+const { parseHxc } = __m52;
+const { createPlayTest } = __m60;
+const { NoteStyleSet } = __m58;
 
 const GRID = 40; // 1マスの基準ピクセル（V-Slice の GRID_SIZE）
 const COLS = STRUMLINE_SIZE * 2 + 1; // 相手4 + プレイヤー4 + イベント1
@@ -24382,17 +25463,17 @@ return { mountChartEditor };
 })();
 
 /* ===== funkin-studio/js/states/ChartEditorState.js ===== */
-const __m60 = (() => {
+const __m62 = (() => {
 /* ============================================================
    states/ChartEditorState.js — Chart Editor（V-Slice の chart.json / metadata.json の編集）の画面
    ------------------------------------------------------------
    構造は Stage Editor と同じ（入れ物 + chart/editor.js のロジック + chart/template.js の HTML）。
    ============================================================ */
-const { mountModPicker } = __m24;
-const { songList } = __m25;
-const { EditorState } = __m26;
-const { template } = __m47;
-const { mountChartEditor } = __m59;
+const { mountModPicker } = __m26;
+const { songList } = __m27;
+const { EditorState } = __m28;
+const { template } = __m49;
+const { mountChartEditor } = __m61;
 
 class ChartEditorState extends EditorState {
   static id = "chart";
@@ -24422,7 +25503,7 @@ return { ChartEditorState };
 })();
 
 /* ===== funkin-studio/js/states/note/template.js ===== */
-const __m61 = (() => {
+const __m63 = (() => {
 /* ============================================================
    note/template.js — Note Editor 画面の HTML
    ------------------------------------------------------------
@@ -24555,7 +25636,7 @@ return { template };
 })();
 
 /* ===== funkin-studio/js/states/note/editor.js ===== */
-const __m62 = (() => {
+const __m64 = (() => {
 /* ============================================================
    note/editor.js — Note Editor（noteStyle の編集）
    ------------------------------------------------------------
@@ -24565,15 +25646,15 @@ const __m62 = (() => {
    ・プレビューの描画は runtime/noteStyle.js（プレイテストと同じ NoteStyle）を使う。fallback の連鎖もたどる
    ・書き出しは mod の zip ごと（services/ModExport.js）→ data/notestyles/<id>.json
    ============================================================ */
-const { Viewport } = __m35;
-const { HudPanels } = __m36;
-const { FnfShell } = __m37;
-const { mountModPicker } = __m24;
-const { NoteStyleSet, NoteStyle, framesByPrefix } = __m56;
-const { loadImage, parseSparrowXml, sparrowFrames, paintSparrow } = __m38;
-const { infoOf } = __m13;
-const { exportMod } = __m17;
-const { registryPath } = __m13;
+const { Viewport } = __m37;
+const { HudPanels } = __m38;
+const { FnfShell } = __m39;
+const { mountModPicker } = __m26;
+const { NoteStyleSet, NoteStyle, framesByPrefix } = __m58;
+const { loadImage, parseSparrowXml, sparrowFrames, paintSparrow } = __m40;
+const { infoOf } = __m15;
+const { exportMod } = __m19;
+const { registryPath } = __m15;
 
 const DIRS = ["left", "down", "up", "right"];
 const LANE = 112; // 1 レーンの幅（V-Slice の Strumline.NOTE_SPACING）
@@ -25535,13 +26616,13 @@ return { defaultStyle, mountNoteEditor };
 })();
 
 /* ===== funkin-studio/js/states/NoteEditorState.js ===== */
-const __m63 = (() => {
+const __m65 = (() => {
 /* ============================================================
    states/NoteEditorState.js — Note Editor（noteStyle の編集）の画面。V-Slice 本体には無い、Funkin' Studio 独自のエディタ。
    ============================================================ */
-const { EditorState } = __m26;
-const { template } = __m61;
-const { mountNoteEditor } = __m62;
+const { EditorState } = __m28;
+const { template } = __m63;
+const { mountNoteEditor } = __m64;
 
 class NoteEditorState extends EditorState {
   static id = "note";
@@ -25570,7 +26651,7 @@ return { NoteEditorState };
 })();
 
 /* ===== funkin-studio/js/main.js ===== */
-const __m64 = (() => {
+const __m66 = (() => {
 /* ============================================================
    main.js — アプリの入口（Haxe の Main.hx / FlxGame の起動に相当）
    ------------------------------------------------------------
@@ -25591,25 +26672,25 @@ const __m64 = (() => {
      ・http(s):// で配信されている必要がある（file:// 直開きは不可）。オフライン版は build.py が1枚にまとめる
    ============================================================ */
 const { App } = __m4;
-const { I18n } = __m5;
-const { UnsavedGuard } = __m6;
-const { startAutosave } = __m7;
-const { startMobileFilePicker } = __m8;
-const { Hud } = __m10;
-const { loadUiFont } = __m15;
-const { Workspace } = __m16;
+const { I18n } = __m7;
+const { UnsavedGuard } = __m8;
+const { startAutosave } = __m9;
+const { startMobileFilePicker } = __m10;
+const { Hud } = __m12;
+const { loadUiFont } = __m17;
+const { Workspace } = __m18;
 
-const { HomeState } = __m18;
-const { RenderMenuState } = __m19;
-const { FunkinMenuState } = __m20;
-const { OtherMenuState } = __m21;
-const { ContributorsState } = __m23;
-const { AnimateEditorState } = __m30;
-const { SparrowEditorState } = __m33;
-const { CharacterEditorState } = __m41;
-const { StageEditorState } = __m46;
-const { ChartEditorState } = __m60;
-const { NoteEditorState } = __m63;
+const { HomeState } = __m20;
+const { RenderMenuState } = __m21;
+const { FunkinMenuState } = __m22;
+const { OtherMenuState } = __m23;
+const { ContributorsState } = __m25;
+const { AnimateEditorState } = __m32;
+const { SparrowEditorState } = __m35;
+const { CharacterEditorState } = __m43;
+const { StageEditorState } = __m48;
+const { ChartEditorState } = __m62;
+const { NoteEditorState } = __m65;
 
 loadUiFont(); // 英数字フォント（VCR）を funkin.assets から。待たずに進める
 const app = new App(document.getElementById("app"));
@@ -25638,6 +26719,7 @@ app.states.register(
 startMobileFilePicker(); // スマホで XML / JSON が選べない問題の対策（services/MobileFilePicker.js）
 startAutosave(app);
 
+app.i18n.start(); // 翻訳の自動監視を始め、前回選んだ言語を復元する（画面を作る前に呼ぶ。後から開く画面も自動で翻訳される）
 app.switchTo("home"); // ← FlxG.switchState(new MainMenuState()) と同じ
 
 // デバッグ用: ブラウザの開発者コンソールから app.switchTo("sparrow") などを試せる

@@ -495,15 +495,20 @@ export function mountCharacterEditor(state) {
       setFrame(0);
       return;
     }
-    $("offX").value = a.offsets?.[0] ?? 0;
-    $("offY").value = a.offsets?.[1] ?? 0;
-    $("offFps").value = a.frameRate ?? 24;
+    // 入力中（フォーカスのある）欄は上書きしない。スマホは読み込みが遅く、アトラスの自動登録が終わった時点の refresh() が、
+    // 打ちかけの値を消してしまっていた（「プロパティを設定しようとするとリセットされる」の一因）
+    const put = (id, v) => {
+      if (document.activeElement !== $(id)) $(id).value = v;
+    };
+    put("offX", a.offsets?.[0] ?? 0);
+    put("offY", a.offsets?.[1] ?? 0);
+    put("offFps", a.frameRate ?? 24);
     $("offLoop").value = String(a.looped ?? false);
-    $("offPrefix").value = getPrefix(a);
+    put("offPrefix", getPrefix(a));
     $("offAnimType").value = ["prefix", "indices", "symbol", "frameLabel"].includes(a.animType)
       ? a.animType
       : "";
-    $("offIndices").value = indices(a)?.join(", ") ?? "";
+    put("offIndices", indices(a)?.join(", ") ?? "");
     $("offAssetInfo").textContent =
       "assetPath: " +
       (a.assetPath || doc.assetPath || "未指定") +
@@ -899,11 +904,16 @@ export function mountCharacterEditor(state) {
       const f = $("offCharacter").files[0];
       if (!f) throw Error("character.json を選択してください");
       charOrigin = f.__origin ?? "";
+      const prevName = loadedName;
       loadedName = f.name;
       const parsed = JSON.parse(await f.text());
       if (!Array.isArray(parsed.animations)) throw Error("animations 配列が見つかりません");
+      // 編集済みの内容があるときは、うっかり再読み込みで全部消えないよう確認する（スマホはボタンを押し間違えやすい）
+      if (doc && history.length && !confirm("編集した内容があります。読み込み直すと、未保存の編集と Undo 履歴が消えます。続けますか？")) return;
       stopOffPlayback();
-      atlasRegistry.clear();
+      // 同じキャラの再読み込みなら、登録済みのアトラス画像は残す（毎回登録し直さなくてよい）
+      const sameChar = doc && prevName === f.name && doc.name === parsed.name;
+      if (!sameChar) atlasRegistry.clear();
       doc = parsed;
       image = null;
       atlas = null;
