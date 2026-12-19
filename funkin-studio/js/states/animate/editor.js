@@ -1703,7 +1703,7 @@ export function mountAnimateEditor(state) {
   // ファイル名は「-edited」などを外して元の名前に戻す（zip を元の mod に重ねるだけで置き換わるように）
   function downloadBlob(blob, name) {
     const src = $("animfile")?.files?.[0] ?? $("mapfile")?.files?.[0] ?? $("png")?.files?.[0];
-    const dir = (src?.__path ? src.__path.split("/").slice(0, -1).join("/") : "animate-atlas") || "images";
+    const dir = (src?.__path ? src.__path.split("/").slice(0, -1).join("/") : "gameplay/characters/CHARACTER_DATA/animate-atlas/") || "images";
     let fixed = name.replace(/-legacy/, "").replace(/-edited|-restored/, "");
     if (/^spritemap\.json$/i.test(fixed)) fixed = ($("mapfile")?.files?.[0]?.name) || "spritemap1.json";
     if (/^spritemap1?\.png$/i.test(fixed) && $("png")?.files?.[0]?.name) fixed = $("png").files[0].name;
@@ -1726,10 +1726,6 @@ export function mountAnimateEditor(state) {
       new Blob([JSON.stringify(map)], { type: "application/json" }),
       "spritemap-edited.json",
     );
-    if (!img.complete || !img.naturalWidth) {
-      status("先にアトラスPNGを読み込んでください。");
-      return;
-    }
     const c = document.createElement("canvas");
     c.width = img.naturalWidth;
     c.height = img.naturalHeight;
