@@ -1710,31 +1710,43 @@ export function mountAnimateEditor(state) {
     queueExport(state.app, { path: `${dir}/${fixed}`, data: blob }, { origin: src?.__origin, say: status });
   }
   // Animation JSON を Animation-edited.json として書き出す（書き出す直前に、最後のキーの延長補正をかける）
-  $("export").onclick = () => {
-    if (!anim) {
-      status("先にファイルを読み込んでください。");
-      return;
-    }
-    const fixed = extendLastVisibleKeys();
-    draw();
-    parts();
-    const c = document.createElement("canvas");
-    c.width = img.naturalWidth;
-    c.height = img.naturalHeight;
-    c.getContext("2d").drawImage(img, 0, 0);
-    c.toBlob((b) => {
-      if (b) downloadBlob(b, pngFileName.replace(/\.(png|webp)$/i, "") + "-edited.png");
-    }, "image/png");
-        downloadBlob(
-      new Blob([JSON.stringify(anim)], { type: "application/json" }),
-      "Animation-edited.json",
-    );
+$("export").onclick = async () => {
+  if (!anim) {
+    status("先にファイルを読み込んでください。");
+    return;
+  }
+
+  extendLastVisibleKeys();
+  draw();
+  parts();
+
+  const c = document.createElement("canvas");
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
+  c.getContext("2d").drawImage(img, 0, 0);
+
+  const pngBlob = await new Promise((resolve) => {
+    c.toBlob(resolve, "image/png");
+  });
+
+  if (pngBlob) {
     downloadBlob(
-      new Blob([JSON.stringify(map)], { type: "application/json" }),
-      "spritemap-edited.json",
+      pngBlob,
+      pngFileName.replace(/\.(png|webp)$/i, "") + "-edited.png",
     );
-    status("Animate Atlasを書き出しました。");
-  };
+  }
+
+  downloadBlob(
+    new Blob([JSON.stringify(anim)], { type: "application/json" }),
+    "Animation-edited.json",
+  );
+  downloadBlob(
+    new Blob([JSON.stringify(map)], { type: "application/json" }),
+    "spritemap-edited.json",
+  );
+
+  status("Animate Atlasを書き出しました。");
+};
   // ============================================================
   // 16. シンボル・アニメーション・レイヤーの追加と削除
   // ============================================================
