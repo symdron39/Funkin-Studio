@@ -15,7 +15,7 @@ export const CONTRIBUTORS = [
     },
     links: [
       { label: "GitHub", url: "https://github.com/symdron39" },
-      { label: "Youtube (JP)", url: "https://youtube.com/@RE0GAMES-Funkin"},
+      { label: "Youtube (JP)", url: "https://youtube.com/@Rei_Kirisaki"},
       { label: "Youtube (EN)", url: "https://youtube.com/@symdron39" }
     ]
   },

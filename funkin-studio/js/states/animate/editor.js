@@ -1703,7 +1703,7 @@ export function mountAnimateEditor(state) {
   // ファイル名は「-edited」などを外して元の名前に戻す（zip を元の mod に重ねるだけで置き換わるように）
   function downloadBlob(blob, name) {
     const src = $("animfile")?.files?.[0] ?? $("mapfile")?.files?.[0] ?? $("png")?.files?.[0];
-    const dir = (src?.__path ? src.__path.split("/").slice(0, -1).join("/") : "images/animate-atlas") || "images";
+    const dir = (src?.__path ? src.__path.split("/").slice(0, -1).join("/") : "animate-atlas") || "images";
     let fixed = name.replace(/-legacy/, "").replace(/-edited|-restored/, "");
     if (/^spritemap\.json$/i.test(fixed)) fixed = ($("mapfile")?.files?.[0]?.name) || "spritemap1.json";
     if (/^spritemap1?\.png$/i.test(fixed) && $("png")?.files?.[0]?.name) fixed = $("png").files[0].name;
@@ -1722,22 +1722,10 @@ export function mountAnimateEditor(state) {
       new Blob([JSON.stringify(anim)], { type: "application/json" }),
       "Animation-edited.json",
     );
-    status("Animation JSONを書き出しました。最終キーの表示期間を自動調整: " + fixed + " レイヤー");
-  };
-  // spritemap JSON を spritemap-edited.json として書き出す
-  $("exportmap").onclick = () => {
-    if (!map) {
-      status("先にファイルを読み込んでください。");
-      return;
-    }
     downloadBlob(
       new Blob([JSON.stringify(map)], { type: "application/json" }),
       "spritemap-edited.json",
     );
-    status("spritemap JSONを書き出しました。");
-  };
-  // アトラス画像を「元のファイル名-edited.png」として書き出す（canvasに描いてPNG化）
-  $("exportpng").onclick = () => {
     if (!img.complete || !img.naturalWidth) {
       status("先にアトラスPNGを読み込んでください。");
       return;
@@ -1749,9 +1737,8 @@ export function mountAnimateEditor(state) {
     c.toBlob((b) => {
       if (b) downloadBlob(b, pngFileName.replace(/\.(png|webp)$/i, "") + "-edited.png");
     }, "image/png");
-    status("アトラス画像を書き出しました。");
+    status("Animate Atlasを書き出しました。");
   };
-
   // ============================================================
   // 16. シンボル・アニメーション・レイヤーの追加と削除
   // ============================================================

@@ -49,11 +49,7 @@ export const template = `
             </div>
             <div class="row" style="margin-top: 10px">
               <button id="load" class="primary">読み込み / 更新</button
-              ><button id="export">Animation.json保存</button>
-            </div>
-            <div class="row" style="margin-top: 8px">
-              <button id="exportmap">spritemap JSON保存 (最小化)</button
-              ><button id="exportpng">アトラスPNG保存</button>
+              ><button id="export">Animate Atlasとして保存</button>
             </div>
           </div>
         </details>

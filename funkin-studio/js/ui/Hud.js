@@ -20,7 +20,7 @@ const template = `
       <strong>🎤🩵Funkin' Studio
         <span style="color: var(--accent)">For ${SUPPORTED_VERSIONS}</span>
       </strong>
-      <small>Atlas Editor</small>
+      <small>We Gettin' Freaky on a Friday Night Yeah!</small>
     </div>
   </div>
   <div class="hudActions">
