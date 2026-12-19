@@ -20,7 +20,6 @@
 import { App } from "./core/App.js";
 import { I18n } from "./services/i18n.js";
 import { UnsavedGuard } from "./services/UnsavedGuard.js";
-import { startAutosave } from "./services/Autosave.js";
 import { startMobileFilePicker } from "./services/MobileFilePicker.js";
 import { Hud } from "./ui/Hud.js";
 import { loadUiFont } from "./services/uiFont.js";
