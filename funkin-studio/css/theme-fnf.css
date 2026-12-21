@@ -1,18 +1,18 @@
 /* Funkin' Studio | FNF Theme（V-Slice のエディタ風: 暗いグレー + 黄色の強調 + VCR フォント）
    Customize the variables below. Loaded after the base/layout CSS. */
 :root {
-  color-scheme: dark;
-  --bg: #181818;
-  --panel: #262626;
-  --line: #4d4d4d;
-  --txt: #e6e4e4;
-  --muted: #b5b5b5;
-  --accent: #ffd93d;
-  --studio-button: #303030;
-  --studio-button-hover: #444444;
-  --studio-important: #d6336c;
-  --studio-important-hover: #e8457c;
-  --studio-important-shadow: #8a1f48;
+    color-scheme: light;
+  --bg: #f2c9bd;
+  --panel: #fff5f0;
+  --line: #b58c87;
+  --txt: #302c35;
+  --muted: #67575b;
+  --accent: #286f69;
+  --studio-button: #fffaf7;
+  --studio-button-hover: #e8f2ee;
+  --studio-important: #fffaf7;
+  --studio-important-hover: #e8f2ee;
+  --studio-important-shadow: #f7e6df;
   --studio-canvas: #d8dce2;
 }
 body { background: var(--bg); color: var(--txt); }
@@ -66,6 +66,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 /* ---------- フォント: 英数字は VCR OSD Mono（funkin.assets から services/uiFont.js が読み込む）、日本語は端末の等幅フォント ---------- */
 :root {
   --font-ui: "FNF VCR", "VCR OSD Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK JP", "Osaka-Mono", "BIZ UDGothic", "MS Gothic", monospace;
+  filter: url(#pixel);
 }
 html, body, button, input, select, textarea, summary { font-family: var(--font-ui); }
 body { font-size: 14px; letter-spacing: 2px; }

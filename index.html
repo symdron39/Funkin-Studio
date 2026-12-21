@@ -26,6 +26,13 @@
       JS は main.js を入口に ES Modules で読み込まれる（import で芋づる式に全部つながる）。
     -->
     <div id="app"></div>
+    <svg style="display: none;">
+     <filter id="pixel">
+      <feComponentTransfer>
+        <feFuncA type="discrete" tableValues="0 1" />
+      </feComponentTransfer>
+     </filter>
+    </svg>
     <script type="module" src="./funkin-studio/js/main.js"></script>
   </body>
 </html>
