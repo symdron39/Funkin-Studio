@@ -16,9 +16,9 @@ export class HomeState extends State {
     <div id="studioHome" role="dialog" aria-modal="true">
       <div class="welcome-inner">
         <div class="homeTitleRow">
-          <h1>Funkin' Modding Hub</h1>
+          <h1>Funkin' Studio</h1>
           <div class="homeLang">
-            <button id="homeLangBtn" type="button" aria-label="Language" aria-haspopup="true">🌐 JA</button>
+            <button id="homeLangBtn" type="button" aria-label="Language" aria-haspopup="true">🌐 Langage</button>
             <div id="homeLangMenu" hidden>
               <button type="button" data-lang="ja">日本語</button><button type="button" data-lang="en">English</button>
             </div>
@@ -32,7 +32,7 @@ export class HomeState extends State {
           </button>
           <button id="homeFunkin" class="render-choice">
             <strong>Funkin' Editor</strong>
-            <small>Character Editor / 今後実装予定</small>
+            <small>Friday Night Funkin'のV-slice Engineに関するエディタ</small>
           </button>
           <button id="homeOther" class="render-choice">
             <strong>その他</strong>
@@ -59,7 +59,7 @@ export class HomeState extends State {
     // 言語切り替え（ホームでは共通の HUD が隠れているので、ここにも置く。切り替えは app.i18n に任せる）
     const langBtn = this.root.querySelector("#homeLangBtn"),
       langMenu = this.root.querySelector("#homeLangMenu");
-    const showLang = (lang) => (langBtn.textContent = "🌐 " + (lang === "en" ? "EN" : "JA"));
+    const showLang = (lang) => (langBtn.textContent = "🌐 " + (lang === "en" ? "English" : "日本語"));
     showLang(this.app.i18n.lang);
     langBtn.onclick = (e) => {
       e.stopPropagation();

@@ -3,7 +3,7 @@
   position: fixed;
   inset: 0;
   z-index: 10001;
-  background: rgba(8, 11, 17, 0.98);
+  background: rgba(123, 140, 173, 0.98);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -15,7 +15,7 @@
 #funkinWelcome .welcome-inner {
   max-width: 650px;
   width: 100%;
-  background: #191d25;
+  background: #6898a3;
   border: 1px solid #3d4b5c;
   border-radius: 16px;
   padding: 22px;
