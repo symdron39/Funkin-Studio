@@ -62,7 +62,6 @@ app.states.register(
 );
 
 startMobileFilePicker(); // スマホで XML / JSON が選べない問題の対策（services/MobileFilePicker.js）
-startAutosave(app);
 
 app.i18n.start(); // 翻訳の自動監視を始め、前回選んだ言語を復元する（画面を作る前に呼ぶ。後から開く画面も自動で翻訳される）
 app.switchTo("home"); // ← FlxG.switchState(new MainMenuState()) と同じ
