@@ -172,7 +172,6 @@ Number("abc")     // NaN （NaN === NaN も false。Number.isFinite() で調べ�
 | `core/StateManager.js` | `async/await`・`requestAnimationFrame`（毎フレーム処理） |
 | `states/ContributorsState.js` | DOM の組み立て・`replaceChildren`・`??` |
 | `services/i18n.js` | `MutationObserver`（DOM の変化を監視）・`WeakMap`・正規表現 |
-| `services/Autosave.js` | `IndexedDB`（ブラウザ内DB）・`Promise` を自分で作る |
 | `states/animate/editor.js` | クロージャ・canvas 描画・ファイル読み書き（Blob / URL.createObjectURL） |
 | `build.py` | ES Modules を1枚に束ねる仕組み（バンドラの原理） |
 | `ui/Viewport.js` | ポインタイベント（`setPointerCapture`）・ホイールズーム・座標変換（world ↔ screen） |

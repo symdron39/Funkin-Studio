@@ -189,7 +189,6 @@ python funkin-studio/build.py      # → funkin-studio/dist/Funkin_Studio.html
 
 - **画像は ImageBitmap で持つ（v3.9。XML+PNG で固まる主因）**: `<img>` のままだと、ブラウザは「デコードした画像」を容量の上限つきのキャッシュに置き、あふれると捨てる。大きなアトラスが何十枚もあると、毎フレーム捨てられた PNG をデコードし直して画面が固まる。`loadImage`（`stage/sparrowAtlas.js`）は `createImageBitmap` を使い、デコード済みのピクセルを持ち続ける（`naturalWidth/Height` も付けて、既存コードと互換）。計測（40アトラス（2048²）・120 prop を再生）: 1フレーム約620ms → 16.7ms（60fps）、読み込み 4.1秒 → 1.2秒。
 - **色（tint）はスプライト1枚単位（v3.9）**: 以前はアトラス全体を色付きで作り直していた（大きいと数百ms 固まる・メモリを食う）。今は使うスプライト1枚分だけ小さなキャンバスに作って覚える。
-- **Autosave**: 以前は4秒ごとに Animation.json / spritemap 全体を `JSON.stringify` して変化を調べていた（数十MBだと周期的に固まる可能性）。今は「確実に変化したかも」の印（ポインタを離した・キー入力・入力欄の変更）と軽い指紋（Undo 件数・シンボル・フレーム・画像）で、変化がないときは何もしない。判定はポインタ操作中を避け、手すき（`requestIdleCallback`）に行い、判定で作った文字列を保存にも使い回す。
 - **AnimateAtlas の描画**: フレームごとの「スプライト+行列」の一覧を初回だけ作って使い回す（毎回タイムラインをたどり直さない）。シンボルは表（Map）で引く。描画はスプライトごとの `save/restore` をやめ、`setTransform` に変更。
 - **フレーム列の探し直し**: `frames()`（prefix での絞り込みと並べ替え）の結果を、アトラスごとに覚える。Character Editor の `sparrowFrames` も同様。
 - **Stage Editor の描画ループ**: 画面の外の物は描かない。再生中の描画頻度は、アニメの最大フレームレートまでに抑える。

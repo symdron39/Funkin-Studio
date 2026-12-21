@@ -24,7 +24,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUTPUT = ROOT / 'funkin-studio' / 'dist' / 'Funkin_Studio.html'
+OUTPUT = ROOT / 'funkin-studio' / 'dist' / 'Funkin Studio.html'
 html = (ROOT / 'index.html').read_text(encoding='utf-8')
 
 
