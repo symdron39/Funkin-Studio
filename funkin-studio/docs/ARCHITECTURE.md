@@ -32,7 +32,7 @@ funkin-studio/
     ui/Viewport.js              ← 全画面プレビューのパン/ズーム（= FlxCamera）。グリッド・基準線も描く
     ui/HudPanels.js             ← Hud パネルの表示/非表示（個別・一括・記憶）
     services/                   ← 画面に属さない機能
-      i18n.js  Autosave.js  ColorLab.js  UnsavedGuard.js  MobileFilePicker.js
+      i18n.js  ColorLab.js  UnsavedGuard.js  MobileFilePicker.js
     data/contributors.js        ← クレジットのデータ
   css/  images/  build.py  dist/      ← css/hud.css が「全画面プレビュー + Hud」の共通スタイル
 ```
