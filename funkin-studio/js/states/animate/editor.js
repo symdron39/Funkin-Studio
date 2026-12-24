@@ -1709,6 +1709,17 @@ export function mountAnimateEditor(state) {
     if (/^spritemap1?\.png$/i.test(fixed) && $("png")?.files?.[0]?.name) fixed = $("png").files[0].name;
     queueExport(state.app, { path: `${dir}/${fixed}`, data: blob }, { origin: src?.__origin, say: status });
   }
+  // saveDirect(blob, name): mod の zip にまとめず、1つのファイルとしてダウンロードさせる
+  function saveDirect(blob, name) {
+    const url = URL.createObjectURL(blob),
+      a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
   // Animation JSON を Animation-edited.json として書き出す（書き出す直前に、最後のキーの延長補正をかける）
 $("export").onclick = async () => {
   if (!anim) {
@@ -2866,7 +2877,8 @@ $("export").onclick = async () => {
         "atlas_manifest.json",
         new TextEncoder().encode(JSON.stringify(manifest, null, 2)),
       ]);
-      downloadBlob(makeZip(files), "atlas_parts_selected.zip");
+      // 作業用の ZIP なので mod の書き出し（downloadBlob → *-edited.zip）には入れず、そのまま保存する
+      saveDirect(makeZip(files), "atlas_parts_selected.zip");
       status(
         sprites.length +
           "個のパーツをZIPに保存しました。復元時は重なりを避けるためアトラスを再配置します。",
