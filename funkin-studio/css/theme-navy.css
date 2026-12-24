@@ -1,7 +1,16 @@
+/* ============================================================
+   theme-navy.css — 今の見た目（紺色テーマ）。base.css / layout.css より後に読むので、ここが勝つ。
+   色・角丸・影・フォントを変えるときは、まずこのファイル。
+   【ホーム】の印が付いたコメント = ホーム画面に効くルール
+   ============================================================ */
+/* 【ホーム】色の変数（全画面共通）
+   --bg: ページ背景 / --panel: mod 欄の背景 / --line: 枠線 / --txt: 文字 / --muted: 説明文 /
+   --accent: 強調（チェックボックス・文字選択・フォーカス以外の差し色）
+   --studio-button(-hover): 普通のボタン / --studio-important(-hover,-shadow): メニューの赤茶色ボタン */
 :root {
   color-scheme: dark;
-  --bg: #002b66;
-  --panel: #103b70;
+  --bg: #ffffff;
+  --panel: #6e9bd1;
   --line: #42638a;
   --txt: #e6edf7;
   --muted: #c3d4eb;
@@ -13,18 +22,26 @@
   --studio-important-shadow: #66352d;
   --studio-canvas: #d8dce2;
 }
+/* 【ホーム】ページの背景色と文字色 */
 body { background: var(--bg); color: var(--txt); }
+/* 【ホーム】mod 欄の背景色と枠の色（影は下の「形」の .panel が上書き） */
 .panel { background: var(--panel); border-color: var(--line); box-shadow: 0 2px 8px rgba(0,15,43,.14); }
+/* 【ホーム】タイトルの文字色 */
 h1,h2,h3 { color: var(--txt); }
+/* 【ホーム】説明文・チェックボックス行の文字色 */
 small,.tiny,label,#status,.studio-section-note { color: var(--muted); }
+/* 【ホーム】ボタンと選択欄の色（button は次の行がさらに上書き） */
 input,select,textarea,button { color: var(--txt); background: #173e70; border-color: #54749a; }
 input::placeholder,textarea::placeholder { color: #b4c5da; }
+/* 【ホーム】普通のボタン（言語・空にする）の色と、マウスを乗せた時／押した時／押せない時 */
 button { background: var(--studio-button); color: #fff; transition: background-color .12s ease,border-color .12s ease; }
 button:hover:not(:disabled) { background: var(--studio-button-hover); border-color: #a4c2dc; }
 button:active:not(:disabled) { background: #123358; }
 button:disabled { opacity: .52; cursor: not-allowed; }
+/* 重要ボタン用（ホームでは未使用） */
 button.primary,.primary,.studio-button { background: var(--studio-important); color: #fff; border-color: #8b4838; box-shadow: 0 1px 0 var(--studio-important-shadow); border-radius: 12px; font-weight: 700; }
 button.primary:hover:not(:disabled),.primary:hover:not(:disabled),.studio-button:hover:not(:disabled) { background: var(--studio-important-hover); color: #fff; border-color: #c78070; }
+/* 【ホーム】キーボードで選択中の枠線 */
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible { outline: 3px solid #a4d9f2; outline-offset: 2px; }
 .item.active { background: #315d89; color: #fff; }
 .item:hover { background: #29517f; color: #fff; }
@@ -33,14 +50,23 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .sprite-tile canvas { background: var(--studio-canvas); }
 #studioHud { background: rgba(4,36,78,.98); border-color: var(--line); box-shadow: 0 2px 12px rgba(0,14,40,.2); }
 #langMenu { background: var(--panel); border-color: var(--line); }
+/* 【ホーム】★画面全体の背景色。壁紙（images/wallpaper/home.png）を敷くならこの対象に指定する。
+   このルールは Funkin / Animate のメニューと共有なので、ホームだけなら #studioHome のルールを別に書く */
 #studioHome,#funkinWelcome,#renderWelcome { background: #002b66; }
+/* 【ホーム】★中央の箱（背景色・枠・角丸・内側余白・影）。他の2つのメニューと共有 */
 #studioHome .welcome-inner,#funkinWelcome .welcome-inner,#renderWelcome .welcome-inner { background: #103b70; border: 1px solid var(--line); border-radius: 20px; padding: clamp(20px,4vw,34px); box-shadow: 0 14px 34px rgba(0,14,42,.22); }
+/* 【ホーム】★中央の箱の最大幅（ホームだけ） */
 #studioHome .welcome-inner { max-width: 730px; }
+/* 【ホーム】★タイトルの文字サイズと字間 */
 #studioHome h1 { font-size: clamp(24px,4vw,32px); letter-spacing: -.025em; }
+/* 【ホーム】★大きいメニューボタンの色・枠・角丸・高さ・影（他のメニュー画面と共有） */
 .render-choice { background: var(--studio-important); border: 1px solid #b77a6d; border-radius: 14px; min-height: 112px; gap: 9px; box-shadow: 0 1px 0 var(--studio-important-shadow); }
+/* 【ホーム】メニューボタンにマウスを乗せた時 */
 .render-choice:hover:not(:disabled) { background: var(--studio-important-hover); border-color: #e0a395; }
+/* 【ホーム】メニューボタンの見出しと説明文の色 */
 .render-choice strong { color: #fff; }
 .render-choice small { color: #f4d9d1; }
+/* ここから下の .studio-* / canvas / workspace 系はエディタ用（ホームでは使わない） */
 .studio-files,.studio-display-options,.studio-inspector-group { background: #0c3466; border-color: var(--line); }
 .studio-files > summary,.studio-display-options > summary,.studio-inspector-group > summary { background: #173e70; color: var(--txt); }
 .studio-files[open] > summary,.studio-inspector-group[open] > summary { border-color: var(--line); }
@@ -50,10 +76,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #animateWorkspace,#sparrowWorkspace,#offsetWorkspace { gap: 16px; }
 #layers { background: #0c3466; border-color: var(--line); }
 #timeline { accent-color: #94c5dd; }
+/* 【ホーム】幅 800px 以下: 中央の箱が画面より高ければ、箱の中でスクロール */
 @media (max-width: 800px) {
   #animateWorkspace,#sparrowWorkspace,#offsetWorkspace { gap: 10px; }
   #studioHome .welcome-inner { max-height: 90dvh; overflow: auto; }
 }
+/* 【ホーム】幅 520px 以下（スマホ）: 外と内の余白、メニューボタンの高さを小さく */
 @media (max-width: 520px) {
   #studioHome,#funkinWelcome,#renderWelcome { padding: 12px; }
   #studioHome .welcome-inner,#funkinWelcome .welcome-inner,#renderWelcome .welcome-inner { padding: 20px; }
@@ -62,16 +90,22 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 }
 
 :root {
+  /* 【ホーム】--font-ui: 全体のフォント。"FNF VCR" は services/uiFont.js が読み込む。
+     filter: url(#pixel) は参照先の SVG が index.html に無いので、今は見た目の効果なし */
   --font-ui: "FNF VCR", "VCR OSD Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK JP", "Osaka-Mono", "BIZ UDGothic", "MS Gothic", monospace;
   filter: url(#pixel);
 }
+/* 【ホーム】全部の文字にそのフォントを使う */
 html, body, button, input, select, textarea, summary { font-family: var(--font-ui); }
+/* 【ホーム】★基本の文字サイズと字間（ボタンや選択欄も字間を引き継ぐ） */
 body { font-size: 14px; letter-spacing: 2px; }
 input, textarea, select, button, option { letter-spacing: inherit; }
 /* 等幅・数値入力・ゲーム画面の文字は詰めたまま */
 canvas, .mono, code, pre, input[type=number], .fnfKey { letter-spacing: 0; }
+/* 【ホーム】タイトル・ボタン・見出しを太字に */
 h1, h2, h3, button, .render-choice strong, #studioHud { font-weight: 700; }
 h1 { text-transform: none; }
+/* 【ホーム】下の「形」グループ: 角丸・枠の太さ・影。.render-choice の角丸(14px)は上の指定が残る */
 /* ---------- 形: 角を立てる・影はぼかさずに落とす（FNF のメニューの雰囲気） ---------- */
 .panel, #studioHud, #langMenu, .studio-files, .studio-display-options, .studio-inspector-group, #layers { border-radius: 2px; }
 button, input, select, textarea { border-radius: 2px; border-width: 1px; }
@@ -81,6 +115,7 @@ button.primary, .primary, .studio-button, .render-choice { box-shadow: 0 2px 0 v
 h2 { color: var(--accent); text-transform: uppercase; letter-spacing: 2px; }
 .fnfTitle h2.fnfTitleText { margin: 0; padding: 0; font-size: 13px; text-transform: none; letter-spacing: 2px; }
 #timeline, input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
+/* 文字を選択した時の色、下3行はスクロールバー（ホームを含む全画面） */
 ::selection { background: var(--accent); color: #111; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: #555; border-radius: 0; }
