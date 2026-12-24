@@ -1,4 +1,5 @@
 /* 辞書の追加分（v3.30.10: 英語表示で日本語のまま残っていた 530 件あまり）。キーは空白を1つにそろえた日本語 */
+import { ANIMATE_EN } from "../states/animate/lang.js";
 export const MORE_DICTIONARY = {
  ".fnfc 保存": ".fnfc Save",
  "0に戻す": "Reset to 0",
@@ -532,5 +533,6 @@ export const MORE_DICTIONARY = {
  "📁 ファイル・読み込み・書き出し": "📁 File / load / export",
  "🗑 削除": "🗑 Delete",
  "🧍 キャラ": "🧍 Character",
- "🧩 パーツ管理（配置・Atlas）": "🧩 Parts (placement / atlas)"
+ "🧩 パーツ管理（配置・Atlas）": "🧩 Parts (placement / atlas)",
+ ...ANIMATE_EN,
 };

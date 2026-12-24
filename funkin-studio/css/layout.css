@@ -53,37 +53,6 @@
 }
 #homeLangMenu[hidden] { display: none; }
 
-/* Editing controls follow the loaded Animation.json schema. */
-#animateWorkspace[data-schema="legacy"] .modern-only {
-  display: none !important;
-}
-#animateWorkspace[data-schema="modern"] #legacyEditPanel {
-  display: none !important;
-}
-#animateWorkspace[data-schema="legacy"] #legacyEditPanel {
-  display: block !important;
-  grid-column: 1/-1;
-}
-#animateWorkspace[data-schema="legacy"] #anFrameLabels {
-  display: none !important;
-}
-#legacyEditPanel[hidden] {
-  display: none !important;
-}
-#legacyEditPanel .legacy-help {
-  margin: 6px 0 12px;
-}
-#legacyEditPanel .legacy-matrix {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-@media (max-width: 600px) {
-  #legacyEditPanel .legacy-matrix {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 /* v2.7.0: presentation-only layout refresh. Existing IDs, data and handlers remain unchanged. */
 :root {
   --bg: #10141c;
@@ -100,22 +69,6 @@ body {
   border-radius: 16px;
   padding: 16px;
   box-shadow: 0 5px 18px rgba(0, 0, 0, 0.1);
-}
-#animateWorkspace {
-  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
-  align-items: start;
-  gap: 14px;
-  max-width: 1600px;
-  margin: auto;
-}
-#animateWorkspace[data-schema="legacy"] {
-  grid-template-columns: minmax(0, 1fr);
-}
-#animateWorkspace[data-schema="legacy"] > .studio-preview-panel {
-  width: 100%;
-}
-#animateWorkspace[data-schema="legacy"] #legacyEditPanel {
-  grid-column: 1/-1;
 }
 .studio-section-heading {
   display: flex;
@@ -199,17 +152,6 @@ body {
 .studio-save-row {
   padding: 12px 0 2px;
 }
-#legacyEditPanel {
-  max-width: 100%;
-}
-#legacyEditPanel .studio-inspector-group {
-  margin: 12px 0;
-}
-#legacyEditPanel > summary {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--accent);
-}
 #studioHud {
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
 }
@@ -228,9 +170,6 @@ summary:focus-visible {
   outline-offset: 2px;
 }
 @media (max-width: 800px) {
-  #animateWorkspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .studio-inspector {
     grid-column: 1;
   }
@@ -259,10 +198,6 @@ summary:focus-visible {
     font-size: 11px;
     padding: 7px 5px;
   }
-  #animateWorkspace {
-    padding: 8px;
-    gap: 8px;
-  }
   .studio-file-content,
   .studio-group-body,
   .studio-option-content {
@@ -274,11 +209,5 @@ summary:focus-visible {
   #stage {
     height: 36vh;
     min-height: 230px;
-  }
-  #legacyEditPanel .row {
-    gap: 6px;
-  }
-  #legacyEditPanel .row > button {
-    flex: 1 1 42%;
   }
 }

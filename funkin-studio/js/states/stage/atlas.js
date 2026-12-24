@@ -285,7 +285,7 @@ function tintedImage(sp, c) {
 }
 const hasRGB = (c) => c.r !== 1 || c.g !== 1 || c.b !== 1 || c.ro !== 0 || c.go !== 0 || c.bo !== 0;
 
-function opsBox(ops) {
+export function opsBox(ops) {
   let x0 = Infinity,
     y0 = Infinity,
     x1 = -Infinity,
@@ -334,7 +334,7 @@ function bakeGroup(op) {
   return (op.baked = { cv, x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
 }
 /** ops を base 行列のもとで描く。silhouette = 色・ブレンドを無視して形（アルファ）だけ描く（マスク用） */
-function drawOps(ctx, ops, base, silhouette = false) {
+export function drawOps(ctx, ops, base, silhouette = false) {
   const outerA = ctx.globalAlpha; // 呼び出し側のアルファ（スプライト全体の alpha）を壊さず掛け合わせる
   let curBlend = "source-over",
     curAlpha = outerA;

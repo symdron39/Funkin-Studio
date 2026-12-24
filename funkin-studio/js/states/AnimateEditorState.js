@@ -10,7 +10,6 @@ import { animateList } from "../ui/modLists.js";
 import { EditorState } from "./EditorState.js";
 import { template } from "./animate/template.js";
 import { mountAnimateEditor } from "./animate/editor.js";
-import { mountPartsPanel } from "./animate/partsPanel.js";
 
 export class AnimateEditorState extends EditorState {
   static id = "animate";
@@ -23,7 +22,6 @@ export class AnimateEditorState extends EditorState {
     this.editor = mountAnimateEditor(this);
     mountModPicker(this, this.root.querySelector(".studio-file-content"), { title: "読み込み済みの mod から AnimateAtlas を選ぶ", list: animateList, run: () => this.root.querySelector("#load").click() });
     this.api = this.editor.api; // autosave など外から使うためにも公開
-    mountPartsPanel(this, this.api);
   }
 
   onShow() {

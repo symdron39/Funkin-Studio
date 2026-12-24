@@ -28,7 +28,10 @@ export function animateList(ws) {
     const same = ws.files.filter((f) => infoOf(f).segs.slice(0, -1).join("/") === dir);
     const map = same.find((f) => /^spritemap1\.json$/i.test(f.name)) || same.find((f) => /^spritemap\d*\.json$/i.test(f.name));
     const png = map && same.find((f) => f.name.replace(/\.png$/i, "") === map.name.replace(/\.json$/i, "") && /\.png$/i.test(f.name));
-    if (map && png) out.push({ label: dir || "(root)", files: { png, mapfile: map, animfile: a } });
+    // spritemap が複数枚ある（spritemap1, 2 …）ときは全部渡す
+    const maps = same.filter((f) => /^spritemap\d*\.json$/i.test(f.name));
+    const pngs = maps.map((m) => same.find((f) => f.name.toLowerCase() === m.name.toLowerCase().replace(/\.json$/, ".png"))).filter(Boolean);
+    if (map && png) out.push({ label: dir || "(root)", files: { png: pngs, mapfile: maps, animfile: a } });
   }
   return out.sort((a, b) => a.label.localeCompare(b.label));
 }

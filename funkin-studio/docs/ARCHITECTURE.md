@@ -23,7 +23,7 @@ funkin-studio/
       CharacterEditorState.js
       StageEditorState.js        ← Stage Editor（Funkin' Editor の中。画面クラスは入れ物だけ）
       ChartEditorState.js        ← Chart Editor（同上）
-      animate/  template.js(HTML)  editor.js(ロジック)  partsPanel.js(パーツ管理パネル)
+      animate/  template.js(HTML)  editor.js(ロジック)  doc.js(データ操作)  timeline.js  partsIO.js(パーツ書き出し/復元)  lang.js(英語)
       sparrow/  template.js  editor.js
       character/ template.js  editor.js
       chart/     template.js  editor.js  chartData.js  audio.js  zip.js

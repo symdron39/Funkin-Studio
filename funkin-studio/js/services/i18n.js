@@ -278,7 +278,7 @@ const dynamicTranslations = [
 // ignored         : 翻訳しない要素（script・style・入力欄・code など）
 const originals = new WeakMap();
 let currentLanguage = "ja";
-const ignored = 'script,style,textarea,code,pre,[contenteditable="true"]';
+const ignored = 'script,style,textarea,code,pre,[contenteditable="true"],[data-i18n-ignore]';
 // テキストノード1つを現在の言語に合わせる。'en' なら辞書で置き換え、'ja' なら元の日本語に戻す。
 // 英語表示中にエディタが新しい日本語メッセージを書いた場合は、その日本語を新しい「元の文言」として扱い直す。
 function localizeText(node) {
