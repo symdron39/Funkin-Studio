@@ -1,9 +1,3 @@
-/*
- * Contributors: Add a new object to the array to publish a new credit.
- * image: optional image URL or local file path relative to the repository root.
- * links: optional [{label: "GitHub", url: "https://github.com/..."}]
- * Avoid publishing private information without permission.
- */
 export const CONTRIBUTORS = [
   {
     name: "symdron39",

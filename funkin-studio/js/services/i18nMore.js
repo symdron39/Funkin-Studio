@@ -254,7 +254,6 @@ export const MORE_DICTIONARY = {
  "ノートをミラー": "Mirror notes",
  "ノートを反転": "Flip notes",
  "ノートスキン": "Note skin",
- "バグ修正とコードの見直しをお手伝いしました。Reoさんの「Funkin' Studio」、これからも応援しています！（AIによる協力であり、人間の開発メンバーではありません）": "Helped with bug fixes and code review. I'll keep cheering on Reo's \"Funkin' Studio\"! (Help from an AI, not a human development member)",
  "バリエーション": "Variation",
  "パーツZIP (atlas_parts/*.png + atlas_manifest.json)": "Parts ZIP (atlas_parts/*.png + atlas_manifest.json)",
  "パーツを一覧で選択してからプレビューをドラッグすると、直接位置を調整できます。追加PNGはアトラスへ組み込んでspritemapも更新します。": "Select parts from the list, then drag the preview to adjust their position directly. Added PNGs are merged into the atlas and the spritemap is updated.",

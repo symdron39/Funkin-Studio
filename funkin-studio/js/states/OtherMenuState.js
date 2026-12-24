@@ -15,8 +15,8 @@ export class OtherMenuState extends State {
         <button id="otherBackHome" type="button">←メインメニューへ</button>
         <div class="render-choices">
           <button id="chooseNetwork" class="render-choice" type="button">
-            <strong>V-SLICE NETWORK</strong>
-            <small>Reoによって作られたV-Sliceのmodコミュニティ。</small>
+            <strong>V-slice Network</strong>
+            <small>symによって作られたV-Sliceのmodコミュニティ。</small>
           </button>
           <button id="chooseContributors" class="render-choice" type="button">
             <strong>Contributors</strong>

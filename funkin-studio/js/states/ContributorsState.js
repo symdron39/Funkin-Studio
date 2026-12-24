@@ -31,7 +31,7 @@ export class ContributorsState extends State {
     <div id="contributorsWelcome" role="dialog" aria-modal="true" aria-label="Contributors">
       <div class="welcome-inner contributors-inner">
         <h1>Contributors</h1>
-        <p class="tiny">Funkin' Studioの制作・協力に関わった方々。AIがの説明やアイコンが書いてある箇所は、Reoが勝手に作ったものではなく、AI自身が自分の意思として書いたもの。</p>
+        <p class="tiny">Funkin' Studioの制作・協力に関わった方々のクレジット。</p>
         <button id="contributorsBack" type="button">←その他へ戻る</button>
         <div id="contributorsList" class="contributors-list" aria-live="polite"></div>
       </div>
