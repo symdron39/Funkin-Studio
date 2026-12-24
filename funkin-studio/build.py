@@ -42,9 +42,28 @@ def data_uri(href):
     return 'data:' + mime + ';base64,' + base64.b64encode(path.read_bytes()).decode('ascii')
 
 
+CSS_URL_RE = re.compile(r'''url\(\s*(["']?)([^"'()]+)\1\s*\)''')
+
+
+def embed_css_urls(css, css_path):
+    """CSS の url("...") が指すローカル画像などを、data: URI にして埋め込む。
+    CSS のパスは「その CSS ファイルがあるフォルダ」が起点（index.html ではない）。"""
+    def embed(match):
+        ref = match.group(2).strip()
+        if ref.startswith(('data:', 'http:', 'https:', '//', '#')):
+            return match.group(0)
+        path = (css_path.parent / ref.split('?', 1)[0].split('#', 1)[0]).resolve()
+        if not path.is_relative_to(ROOT) or not path.is_file():
+            print(f'Warning: {css_path.name}: file not found, left as is: {ref}')
+            return match.group(0)
+        return f'url("{data_uri(path.relative_to(ROOT).as_posix())}")'
+    return CSS_URL_RE.sub(embed, css)
+
+
 def css_inline(match):
     href = match.group(1)
-    css = asset_path(href).read_text(encoding='utf-8').replace('</style', '<\\/style')
+    path = asset_path(href)
+    css = embed_css_urls(path.read_text(encoding='utf-8'), path).replace('</style', '<\\/style')
     return f'<style>\n/* ===== {href} ===== */\n{css}\n</style>'
 
 
