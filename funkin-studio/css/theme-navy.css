@@ -50,7 +50,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .sprite-tile canvas { background: var(--studio-canvas); }
 #studioHud { background: rgba(4,36,78,.98); border-color: var(--line); box-shadow: 0 2px 12px rgba(0,14,40,.2); }
 #langMenu { background: var(--panel); border-color: var(--line); }
-#studioHome,#funkinWelcome,#renderWelcome,#otherWelcome { background: url("../images/wallpaper/home.png") center / cover no-repeat; }
+#studioHome,#funkinWelcome,#renderWelcome,#otherWelcome,#contributorsWelcome { background: url("../images/wallpaper/home.png") center / cover no-repeat; }
 /* 【ホーム】★中央の箱（背景色・枠・角丸・内側余白・影）。他の2つのメニューと共有 */
 #studioHome .welcome-inner,#funkinWelcome .welcome-inner,#renderWelcome .welcome-inner { background: #103b70; border: 1px solid var(--line); border-radius: 20px; padding: clamp(20px,4vw,34px); box-shadow: 0 14px 34px rgba(0,14,42,.22); }
 /* 【ホーム】★中央の箱の最大幅（ホームだけ） */
