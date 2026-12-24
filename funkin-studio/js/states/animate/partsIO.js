@@ -2,7 +2,7 @@
    states/animate/partsIO.js — パーツの書き出しと復元（ZIP / PNG）
    ------------------------------------------------------------
    pages : [{ image, json, png: ファイル名, map: ファイル名, path, origin }]  spritemap 1 枚が 1 ページ
-   ZIP の中身は atlas_parts/part_0001.png … と atlas_manifest.json（旧版の ZIP もそのまま復元できる）
+   ZIP の中身は atlas_parts/<パーツ名>.png と atlas_manifest.json（旧版の ZIP もそのまま復元できる）
    ============================================================ */
 import { crc32 } from "../chart/zip.js";
 
@@ -117,15 +117,25 @@ async function readZip(file) {
   return out;
 }
 
+/** ZIP の中のファイル名 = パーツ名（例: 0006.png）。使えない文字は置き換え、重なったら番号を足す */
+function partFileName(name, used) {
+  const base = String(name).replace(/[\\/:*?"<>|\x00-\x1f]/g, "_") || "part";
+  let file = base + ".png";
+  for (let n = 2; used.has(file.toLowerCase()); n++) file = `${base}_${n}.png`;
+  used.add(file.toLowerCase());
+  return file;
+}
+
 /** 選んだパーツ名を ZIP で保存する。戻り値 = 個数 */
 export async function exportPartsZip(pages, names) {
   const targets = allSprites(pages).filter((t) => names.has(String(t.sprite.name)));
   if (!targets.length) throw Error("パーツを1つ以上選択してください。");
   const files = [],
-    manifest = { version: 2, sprites: [] };
+    manifest = { version: 2, sprites: [] },
+    used = new Set();
   for (let i = 0; i < targets.length; i++) {
     const { page, sprite } = targets[i],
-      file = "part_" + String(i + 1).padStart(4, "0") + ".png",
+      file = partFileName(sprite.name, used),
       blob = await canvasBlob(spriteCanvas(page.image, sprite));
     files.push(["atlas_parts/" + file, new Uint8Array(await blob.arrayBuffer())]);
     manifest.sprites.push({ name: String(sprite.name), file, x: sprite.x, y: sprite.y, w: sprite.w, h: sprite.h, original_sha256: await digest(blob) });

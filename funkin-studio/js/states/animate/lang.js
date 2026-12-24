@@ -3,6 +3,8 @@
    画面の固定の文字は services/i18n.js が置き換える。数字や名前が入る文は T("… {0}", 値) を使う。
    ============================================================ */
 export const ANIMATE_EN = {
+  "animateAtlas.zip に保存しました。": "Saved animateAtlas.zip.",
+  "保存エラー: {0}": "Save error: {0}",
   "📁 ファイル": "📁 Files",
   "💾 保存": "💾 Save",
   "最初へ": "First frame",
@@ -120,7 +122,7 @@ export const ANIMATE_EN = {
   "先に Animation.json と spritemap を読み込んでください。": "Load Animation.json and the spritemap first.",
   "ZIPを選択してください。": "Choose a ZIP.",
   "変更されたパーツはありません。未検出: {0}": "No parts changed. Not found: {0}",
-  "復元完了: {0}パーツ（未検出 {1}）。「保存」で PNG と spritemap も一緒に書き出します。": "Restored {0} parts ({1} not found). “Save” also exports the PNG and spritemap.",
+  "復元完了: {0}パーツ（未検出 {1}）。「保存」で animateAtlas.zip に反映されます。": "Restored {0} parts ({1} not found). “Save” writes them into animateAtlas.zip.",
   "ZIP復元エラー: {0}": "ZIP restore error: {0}",
   "先にファイルを読み込んでください。": "Load files first.",
   "フレーム": "Frame",

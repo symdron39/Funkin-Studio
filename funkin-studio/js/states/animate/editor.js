@@ -10,7 +10,7 @@
 
    変更は必ず edit(() => …) の中で行う（Undo の記録・未保存印・再描画をまとめて行う）。
    ============================================================ */
-import { queueExport } from "../../services/ModExport.js";
+import { writeZip } from "../chart/zip.js";
 import { AnimateAtlas, drawOps, opsBox } from "../stage/atlas.js";
 import { AnimDoc } from "./doc.js";
 import { createTimeline } from "./timeline.js";
@@ -50,8 +50,7 @@ export function mountAnimateEditor(state) {
 
   let doc = null,
     atlas = null,
-    pages = [], // [{ image, json, png, map, dirty, blob }]
-    source = {}, // 保存先（読み込んだファイル名と mod 内の場所）
+    pages = [], // [{ image, json, map, blob: PNG }]
     symbol = "",
     frame = 0,
     layerIndex = 0,
@@ -1275,17 +1274,17 @@ export function mountAnimateEditor(state) {
         animFile = $("animfile").files[0];
       if (!animFile || !maps.length || !pngs.length) throw Error(T("Animation.json・spritemap JSON・PNG をすべて指定してください。"));
       const nextPages = [];
+      maps.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
       for (const map of maps) {
         const png = pngs.find((p) => stem(p.name) === stem(map.name)) || (maps.length === 1 && pngs.length === 1 ? pngs[0] : null);
         if (!png) throw Error(T("{0} と同じ名前の PNG を選んでください。", map.name));
-        nextPages.push({ json: await readJson(map), image: await loadImageFile(png), png: png.name, map: map.name, pngPath: png.__path, mapPath: map.__path });
+        nextPages.push({ json: await readJson(map), image: await loadImageFile(png), blob: png, map: map.name });
       }
       const nextDoc = new AnimDoc(await readJson(animFile));
       stop();
       doc = nextDoc;
       pages = nextPages;
       buildAtlas();
-      source = { anim: animFile.name, path: animFile.__path, origin: animFile.__origin };
       symbol = "";
       frame = 0;
       layerIndex = Math.max(0, doc.layers("").findIndex((l) => doc.frames(l).some((f) => doc.elements(f).length)));
@@ -1318,22 +1317,43 @@ export function mountAnimateEditor(state) {
         pages = r.pages;
         buildAtlas();
       });
-      status(T("復元完了: {0}パーツ（未検出 {1}）。「保存」で PNG と spritemap も一緒に書き出します。", r.changed, r.missing));
+      status(T("復元完了: {0}パーツ（未検出 {1}）。「保存」で animateAtlas.zip に反映されます。", r.changed, r.missing));
     } catch (e) {
       status(T("ZIP復元エラー: {0}", T(e.message)));
     }
   };
 
-  $("export").onclick = () => {
+  // animateAtlas.zip に Animation.json と spritemap1.json / .png（2 枚目以降は spritemap2 …）を直接入れる
+  async function pngBytes(page) {
+    let blob = page.blob;
+    if (blob.type !== "image/png") {
+      // WebP で読み込んだ画像は PNG に変換する
+      const c = document.createElement("canvas");
+      c.width = page.image.naturalWidth;
+      c.height = page.image.naturalHeight;
+      c.getContext("2d").drawImage(page.image, 0, 0);
+      blob = await canvasBlob(c);
+    }
+    return new Uint8Array(await blob.arrayBuffer());
+  }
+  $("export").onclick = async () => {
     if (!doc) return status(T("先にファイルを読み込んでください。"));
-    // mod の zip ごと書き出す（services/ModExport.js）。置き場所は読み込んだ Animation.json と同じフォルダ
-    const dir = source.path ? source.path.split("/").slice(0, -1).join("/") : "images";
-    const out = (name, data) => queueExport(state.app, { path: `${dir}/${name}`, data }, { origin: source.origin, say: status });
-    out(source.anim || "Animation.json", new Blob([JSON.stringify(doc.data)], { type: "application/json" }));
-    for (const p of pages) {
-      if (!p.dirty) continue; // 画像は、ZIP から復元して変わったものだけ
-      out(p.png, p.blob);
-      out(p.map, new Blob([JSON.stringify(p.json)], { type: "application/json" }));
+    try {
+      const enc = new TextEncoder();
+      // 書き出し中に編集されても、押した時点の内容で保存する
+      const list = pages;
+      const entries = [{ name: "Animation.json", data: enc.encode(JSON.stringify(doc.data)) }];
+      for (const [i, page] of list.entries()) {
+        const name = `spritemap${i + 1}`;
+        const json = clone(page.json);
+        if (json.meta?.image) json.meta.image = name + ".png";
+        entries.push({ name: name + ".json", data: enc.encode(JSON.stringify(json)) });
+        entries.push({ name: name + ".png", data: await pngBytes(page) });
+      }
+      saveDirect(writeZip(entries), "animateAtlas.zip");
+      status(T("animateAtlas.zip に保存しました。"));
+    } catch (e) {
+      status(T("保存エラー: {0}", T(e.message)));
     }
   };
 
