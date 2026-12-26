@@ -1,4 +1,7 @@
+/* 【ホーム】の印が付いたコメント = ホーム画面の見た目に関係するルール（検索すると一覧できます） */
 /* 基本スタイル（レイアウト・フォーム・キャンバス・HUD の土台）。 */
+/* 【ホーム】色の変数（ここの値は使われていない）
+   同じ名前の変数を layout.css → theme-navy.css が後から上書きする。色を変えるなら theme-navy.css の :root へ。 */
 :root {
   color-scheme: dark;
   --bg: #101217;
@@ -8,9 +11,12 @@
   --muted: #9ba6b6;
   --accent: #57d6a0;
 }
+/* 【ホーム】全要素: 幅と高さに padding と border を含めて計算する */
 * {
   box-sizing: border-box;
 }
+/* 【ホーム】ページ全体の土台（余白なし・背景色・文字色・文字）
+   font はホームでは theme-navy.css の font-family / font-size に上書きされる */
 body {
   margin: 0;
   background: var(--bg);
@@ -27,10 +33,12 @@ header {
   align-items: center;
   flex-wrap: wrap;
 }
+/* 【ホーム】タイトル "Funkin' Studio"。文字サイズは theme-navy.css の「#studioHome h1」が勝つ */
 h1 {
   font-size: 18px;
   margin: 0;
 }
+/* 【ホーム】説明文（small と class="tiny"）の色。実際の色は theme-navy.css が上書き。文字サイズはここでは指定していない */
 small,
 .tiny {
   color: var(--muted);
@@ -41,6 +49,7 @@ main {
   gap: 12px;
   grid-template-columns: minmax(0, 1.3fr) minmax(280px, 1fr);
 }
+/* 【ホーム】下の「mod を読み込む」の箱（.modLoader.panel）の背景・枠・角・内側余白。色や角は後の CSS が上書き */
 .panel {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -53,12 +62,14 @@ h2 {
   color: var(--accent);
   margin: 0 0 10px;
 }
+/* 【ホーム】mod 欄のチェックボックスの行・「取得するブランチ」の行・ファイル選択ボタン（文字サイズ 12px と上下の余白） */
 label {
   display: block;
   color: var(--muted);
   font-size: 12px;
   margin: 8px 0 4px;
 }
+/* 【ホーム】ボタン全般・ブランチの選択欄の基本の形。色と角丸は theme-navy.css が上書き */
 input,
 select,
 button {
@@ -70,6 +81,7 @@ button {
   padding: 9px;
   max-width: 100%;
 }
+/* 【ホーム】ファイル入力（ホームでは hidden で見えない。見えているのは外側の .fileBtn） */
 input[type="file"] {
   width: 100%;
   font-size: 12px;
@@ -77,6 +89,7 @@ input[type="file"] {
 input[type="number"] {
   width: 100%;
 }
+/* 【ホーム】ボタンに指カーソル */
 button {
   cursor: pointer;
 }
@@ -84,15 +97,18 @@ button {
   background: #174d3a;
   border-color: #287b5c;
 }
+/* 【ホーム】mod 欄の「zip / フォルダ / 空にする」の横並び（.row） */
 .row {
   display: flex;
   gap: 8px;
   align-items: center;
   flex-wrap: wrap;
 }
+/* 【ホーム】その中の各ボタンは幅を分け合って伸びる */
 .row > * {
   flex: 1;
 }
+/* 【ホーム】ただし button（空にする）は伸びない */
 .row button {
   flex: 0 0 auto;
 }
@@ -214,12 +230,16 @@ details summary {
   border-radius: 16px;
   padding: 22px;
 }
+/* 【ホーム】大きいメニューボタン3つ（Animate / Funkin' / その他）の並べ方。2列なので3つ目は下の段。
+   ※ 他のメニュー画面と共有。ホームだけ変えるなら「#studioHome .render-choices」と書く */
 .render-choices {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-top: 15px;
 }
+/* 【ホーム】メニューボタン1個の中身の並べ方（左寄せ・縦積み・内側余白）。
+   色・角丸・高さは theme-navy.css の .render-choice */
 .render-choice {
   text-align: left;
   min-height: 100px;
@@ -230,16 +250,20 @@ details summary {
   gap: 7px;
   padding: 14px;
 }
+/* 【ホーム】ボタンの見出し文字の大きさ */
 .render-choice strong {
   font-size: 16px;
 }
+/* 【ホーム】ボタンの説明文の大きさ */
 .render-choice small {
   font-size: 12px;
 }
+/* 押せないボタンの見た目（ホームには今は無い） */
 .render-choice[disabled] {
   opacity: 0.55;
   cursor: not-allowed;
 }
+/* 【ホーム】画面幅 520px 以下（スマホ）: メニューボタンを1列にする */
 @media (max-width: 520px) {
   .render-choices {
     grid-template-columns: 1fr;
@@ -320,6 +344,7 @@ main[hidden] {
   min-height: 60px;
   flex-wrap: nowrap;
 }
+/* 【ホーム】上の HUD の分の余白。ホームは position: fixed で全面表示なので見た目への影響は無い */
 body {
   padding-top: 65px;
 }
@@ -402,15 +427,20 @@ body {
   overflow: auto;
 }
 
+/* 【ホーム】下の [data-state][hidden] で、別の画面にいる間はホームが隠れる */
 /* 各 State の root（<... data-state="id">）。StateManager が hidden を付け外しして切り替える */
 [data-state][hidden] {
   display: none !important;
 }
 
 /* ---- ホームの mod 読み込み欄 / 各エディタの「読み込み済みから選ぶ」 ---- */
+/* 【ホーム】mod 欄: 上との間隔と、中身の縦並びの間隔。padding:12px は layout.css の .panel(16px) に上書きされる */
 .modLoader{margin-top:18px;padding:12px;display:grid;gap:8px;text-align:left}
+/* 【ホーム】mod 欄のボタン列の間隔 */
 .modLoader .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* 【ホーム】「zip（スマホ可）」「フォルダ（PC）」のボタン風の見た目（中身は label） */
 .fileBtn{display:inline-block;padding:6px 12px;border:1px solid var(--line,#555);border-radius:6px;cursor:pointer}
+/* ここから下の .modPicker は各エディタ用。ホームでは使わない */
 .modPicker{margin:6px 0;padding:6px 8px;border:1px dashed var(--line,#666);border-radius:6px}
 .modPicker summary{cursor:pointer;font-weight:bold}
 .modPicker .row{display:flex;gap:8px;margin-top:6px}

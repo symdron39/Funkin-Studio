@@ -136,6 +136,7 @@
   white-space: nowrap;
 }
 
+/* 【ホーム】にも効く: 指で操作する端末では「フォルダ（PC）」ボタンを隠す（stage-editor.css にあるので注意） */
 /* フォルダ選択（webkitdirectory）はスマホの多くで使えないので、指で操作する端末では隠す */
 @media (any-pointer: coarse) {
   .stgDesktopOnly {

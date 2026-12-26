@@ -13,6 +13,8 @@
 .contributor-links a:hover { background: var(--studio-button-hover, #285382); }
 @media (max-width: 480px) { .contributor-card img { width: 64px; height: 64px; } .contributor-card { gap: 10px; padding: 12px; } }
 
+/* 【ホーム】にも効く: 下の2ブロックは画面の出し分け。
+   「#studioHome[hidden]」と「body.editor-active #studioHome」でホームを確実に隠す。デザイン変更では触らない */
 /* Information screens are standalone pages, never editor overlays. */
 #studioHud[hidden], #animateWorkspace[hidden], #sparrowWorkspace[hidden], #offsetWorkspace[hidden] { display: none !important; }
 #otherWelcome[hidden] { display: none !important; }

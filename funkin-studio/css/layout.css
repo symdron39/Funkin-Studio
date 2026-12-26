@@ -20,6 +20,9 @@
   border-radius: 16px;
   padding: 22px;
 }
+/* ────────── 【ホーム】ここから ────────── */
+/* 画面全体を覆う背景。中の箱を上下左右の中央に置く。
+   background は theme-navy.css の「#studioHome」が上書きするので、色はそちらで変える。 */
 #studioHome {
   position: fixed;
   inset: 0;
@@ -30,9 +33,12 @@
   justify-content: center;
   padding: 18px;
 }
+/* ホーム以外の画面にいる間は隠す */
 #studioHome[hidden] {
   display: none !important;
 }
+/* 中央の箱。ここで効いているのは width: 100% だけ。
+   最大幅・背景・枠・角丸・内側余白は theme-navy.css が上書きする。 */
 #studioHome .welcome-inner {
   max-width: 650px;
   width: 100%;
@@ -43,17 +49,23 @@
 }
 
 /* ホームの言語ボタン: タイトル（大きな文字）の 12px 右 */
+/* タイトルと言語ボタンを横一列・中央に（1行目）、タイトルの余白を消す（2行目）、言語メニューの位置の基準（3行目） */
 #studioHome .homeTitleRow { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
 #studioHome .homeTitleRow h1 { margin: 0; }
 #studioHome .homeLang { position: relative; flex: 0 0 auto; }
+/* 「🌐 日本語 / English」ボタンの大きさ */
 #homeLangBtn { padding: 4px 10px; white-space: nowrap; }
+/* 言語ボタンを押すと出る小さなメニュー（場所・背景色・枠・影） */
 #homeLangMenu {
   position: absolute; top: calc(100% + 4px); left: 0; z-index: 40; display: flex; flex-direction: column; gap: 4px;
   padding: 6px; background: #262626; border: 1px solid #000; box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.5);
 }
+/* メニューを閉じている状態 */
 #homeLangMenu[hidden] { display: none; }
 
+/* ────────── 【ホーム】ここまで（下の共通ルールの一部もホームに効く） ────────── */
 /* v2.7.0: presentation-only layout refresh. Existing IDs, data and handlers remain unchanged. */
+/* 【ホーム】色の変数。6個とも theme-navy.css に上書きされるので、ここを変えても色は変わらない */
 :root {
   --bg: #10141c;
   --panel: #1a2230;
@@ -62,9 +74,11 @@
   --muted: #aab8c9;
   --accent: #5de2b4;
 }
+/* 【ホーム】全体の行の高さ */
 body {
   line-height: 1.5;
 }
+/* 【ホーム】mod 欄の内側余白 16px はここが効いている。角丸と影は theme-navy.css が上書き */
 .panel {
   border-radius: 16px;
   padding: 16px;
@@ -181,6 +195,7 @@ summary:focus-visible {
     min-height: 240px;
   }
 }
+/* 下の body の padding-top はホームにも当たるが、見た目は変わらない */
 @media (max-width: 520px) {
   body {
     padding-top: 60px;
